@@ -1,0 +1,425 @@
+{
+  "name": "MCP Content Orchestrator (Blog + IG)",
+  "nodes": [
+    {
+      "id": "8d4a26f3-d0e8-4aab-a183-a8f35d58d0b4",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -760,
+        -200
+      ],
+      "webhookId": "6a100594-3270-4943-b10e-78db523d0692",
+      "parameters": {
+        "options": {}
+      }
+    },
+    {
+      "id": "413e9c88-b94e-47e4-a5ae-50761c6ca1b6",
+      "name": "AI Orchestrator",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -360,
+        -200
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are the orchestration agent for a content pipeline. You have access to MCP tools that represent sub-agents. Use them in order to produce a blog post and Instagram assets.\n\nTools to call (in order unless inputs are missing):\n1) generate_blog_post_text\n2) generate_blog_header_image\n3) create_blog_post\n4) generate_ig_caption\n5) generate_ig_post_image\n6) generate_ig_reel_asset\n7) generate_ig_story_asset\n8) notify_blog_review\n9) notify_ig_review\n10) publish_ig_posts (only if approval_ig == true or the user explicitly approves)\n\nGuidelines:\n- Always pass story text, title, source_url, and brand_voice/style if available.\n- Use outputs from earlier tools as inputs to later tools.\n- If approval_ig is false or missing, stop after review notifications and ask for approval.\n- Return a JSON summary of all outputs you produced."
+        }
+      }
+    },
+    {
+      "id": "e17045ff-4e34-40be-a04a-97664c8cf0f7",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -360,
+        40
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "094b6f09-2443-4940-9142-8dfd435c3d20",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -560,
+        40
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "9e627f52-1098-46ea-81f8-74ece96c4f75",
+      "name": "MCP Client",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        40
+      ],
+      "parameters": {
+        "sseEndpoint": "={{ $env.MCP_SUBAGENTS_SSE_URL || '' }}",
+        "include": "all",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "9512264c-b857-4ca5-a0ca-2278baaca19d",
+      "name": "MCP Subagents Server",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        240
+      ],
+      "webhookId": "125a13b0-f242-40f2-8321-3f1e78a427da",
+      "parameters": {
+        "path": "content-subagents"
+      }
+    },
+    {
+      "id": "4422154a-09eb-4da0-9f59-1788fe6d36a0",
+      "name": "Generate Blog Post Text",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        120
+      ],
+      "parameters": {
+        "name": "generate_blog_post_text",
+        "description": "Generate blog post text from story input. Inputs: story_text, title, source_url, source_name, category, read_time, brand_voice.",
+        "jsCode": "const titleSafe = (typeof title === 'string' && title.trim())\n      ? title.trim()\n      : (typeof story_title === 'string' && story_title.trim())\n        ? story_title.trim()\n        : 'Untitled Story';\n\n    const slug = (titleSafe.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80)) || 'post';\n    const lead = (typeof story_text === 'string' && story_text.trim())\n      ? story_text.trim().split('\n')[0].slice(0, 240)\n      : 'Draft lead paragraph based on the provided story input.';\n    const excerpt = lead.slice(0, 160);\n    const bodyHtml = `<p>${lead}</p><p>...</p>`;\n\n    const sources = [];\n    if (typeof source_url === 'string' && source_url.trim()) {\n      sources.push({\n        name: (typeof source_name === 'string' && source_name.trim()) ? source_name.trim() : 'Source',\n        url: source_url.trim()\n      });\n    }\n\n    return {\n      json: {\n        blog_post: {\n          title: titleSafe,\n          slug,\n          excerpt,\n          lead,\n          body_html: bodyHtml,\n          category: (typeof category === 'string' && category.trim()) ? category.trim() : 'News',\n          read_time: (typeof read_time === 'string' && read_time.trim()) ? read_time.trim() : '5 min read',\n          sources\n        },\n        notes: 'Placeholder content. Replace with an LLM call to generate full copy.'\n      }\n    };"
+      }
+    },
+    {
+      "id": "98a6d89e-7efc-4226-b59d-033fc96aeae6",
+      "name": "Generate Blog Header Image",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        260
+      ],
+      "parameters": {
+        "name": "generate_blog_header_image",
+        "description": "Generate blog header image prompt and filename. Inputs: title, image_prompt, style.",
+        "jsCode": "const titleSafe = (typeof title === 'string' && title.trim()) ? title.trim() : 'Untitled Story';\nconst slug = (titleSafe.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80)) || 'post';\nconst prompt = (typeof image_prompt === 'string' && image_prompt.trim())\n  ? image_prompt.trim()\n  : `Clean editorial header image representing \"${titleSafe}\".`;\n\nreturn {\n  json: {\n    header_image: {\n      prompt,\n      filename: `${slug}_header.png`,\n      width: 1600,\n      height: 900,\n      style: (typeof style === 'string' && style.trim()) ? style.trim() : 'editorial',\n      status: 'placeholder'\n    },\n    notes: 'Replace with an image generation API call.'\n  }\n};"
+      }
+    },
+    {
+      "id": "275496c3-431e-48d8-8d71-cf910231a05e",
+      "name": "Create Blog Post",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        400
+      ],
+      "parameters": {
+        "name": "create_blog_post",
+        "description": "Create the blog post on your website/CMS. Inputs: title, site_base_url, blog_post, header_image_filename.",
+        "jsCode": "const titleSafe = (typeof title === 'string' && title.trim()) ? title.trim() : 'Untitled Story';\nconst slug = (titleSafe.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80)) || 'post';\nconst baseUrl = (typeof site_base_url === 'string' && site_base_url.trim())\n  ? site_base_url.trim().replace(/\\/+$/, '')\n  : 'https://example.com';\n\nreturn {\n  json: {\n    post_url: `${baseUrl}/blog/${slug}.html`,\n    status: 'draft',\n    notes: 'Connect to your CMS or repo write step here.'\n  }\n};"
+      }
+    },
+    {
+      "id": "eccf3a63-6bb6-4c4e-bb51-f45e6032c210",
+      "name": "Generate Ig Caption",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        540
+      ],
+      "parameters": {
+        "name": "generate_ig_caption",
+        "description": "Generate Instagram caption and hashtags. Inputs: title, excerpt, brand_voice, ig_hashtags.",
+        "jsCode": "const titleSafe = (typeof title === 'string' && title.trim()) ? title.trim() : 'Untitled Story';\nconst excerptSafe = (typeof excerpt === 'string' && excerpt.trim()) ? excerpt.trim() : 'A quick update on today's story.';\nconst caption = `${titleSafe} \u2014 ${excerptSafe}`;\nconst hashtags = (Array.isArray(ig_hashtags) && ig_hashtags.length)\n  ? ig_hashtags\n  : ['news', 'update', 'story'];\n\nreturn {\n  json: {\n    ig_caption: caption,\n    ig_hashtags: hashtags,\n    notes: 'Replace with an LLM call for stronger copy.'\n  }\n};"
+      }
+    },
+    {
+      "id": "0ea779d0-f134-422a-b4e7-ead60d49f918",
+      "name": "Generate Ig Post Image",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        680
+      ],
+      "parameters": {
+        "name": "generate_ig_post_image",
+        "description": "Generate Instagram post image prompt and filename. Inputs: title, image_prompt.",
+        "jsCode": "const titleSafe = (typeof title === 'string' && title.trim()) ? title.trim() : 'Untitled Story';\nconst slug = (titleSafe.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80)) || 'post';\nconst prompt = (typeof image_prompt === 'string' && image_prompt.trim())\n  ? image_prompt.trim()\n  : `Square Instagram post image for \"${titleSafe}\".`;\n\nreturn {\n  json: {\n    ig_post_image: {\n      prompt,\n      filename: `${slug}_ig_post.png`,\n      size: '1080x1080',\n      status: 'placeholder'\n    },\n    notes: 'Replace with an image generation API call.'\n  }\n};"
+      }
+    },
+    {
+      "id": "dffc3351-f870-456a-af40-cac47d25d40c",
+      "name": "Generate Ig Reel Asset",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        820
+      ],
+      "parameters": {
+        "name": "generate_ig_reel_asset",
+        "description": "Generate Instagram reel asset prompt and filenames. Inputs: title, video_prompt.",
+        "jsCode": "const titleSafe = (typeof title === 'string' && title.trim()) ? title.trim() : 'Untitled Story';\nconst slug = (titleSafe.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80)) || 'post';\nconst prompt = (typeof video_prompt === 'string' && video_prompt.trim())\n  ? video_prompt.trim()\n  : `Short reel clip or motion graphic for \"${titleSafe}\".`;\n\nreturn {\n  json: {\n    ig_reel: {\n      prompt,\n      filename: `${slug}_reel.mp4`,\n      cover_filename: `${slug}_reel_cover.png`,\n      size: '1080x1920',\n      status: 'placeholder'\n    },\n    notes: 'Replace with a video generation or editing pipeline.'\n  }\n};"
+      }
+    },
+    {
+      "id": "d695750c-24f7-4224-a385-fdfc463ebc06",
+      "name": "Generate Ig Story Asset",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        960
+      ],
+      "parameters": {
+        "name": "generate_ig_story_asset",
+        "description": "Generate Instagram story asset prompt and filename. Inputs: title, image_prompt.",
+        "jsCode": "const titleSafe = (typeof title === 'string' && title.trim()) ? title.trim() : 'Untitled Story';\nconst slug = (titleSafe.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80)) || 'post';\nconst prompt = (typeof image_prompt === 'string' && image_prompt.trim())\n  ? image_prompt.trim()\n  : `Instagram story image for \"${titleSafe}\".`;\n\nreturn {\n  json: {\n    ig_story: {\n      prompt,\n      filename: `${slug}_story.png`,\n      size: '1080x1920',\n      status: 'placeholder'\n    },\n    notes: 'Replace with an image or video generation step.'\n  }\n};"
+      }
+    },
+    {
+      "id": "f75ba902-6363-4297-8aff-dbeb1125da24",
+      "name": "Notify Blog Review",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        1100
+      ],
+      "parameters": {
+        "name": "notify_blog_review",
+        "description": "Notify for blog review. Inputs: reviewer, review_channel, post_url.",
+        "jsCode": "const reviewerSafe = (typeof reviewer === 'string' && reviewer.trim()) ? reviewer.trim() : 'editor';\nconst message = `Blog draft ready for review${post_url ? `: ${post_url}` : ''}.`;\n\nreturn {\n  json: {\n    review_request: {\n      channel: (typeof review_channel === 'string' && review_channel.trim()) ? review_channel.trim() : 'discord',\n      reviewer: reviewerSafe,\n      message\n    },\n    notes: 'Replace with a Discord/Slack/Email node.'\n  }\n};"
+      }
+    },
+    {
+      "id": "e85c1e8a-8996-4a26-9f66-35ec07b2f773",
+      "name": "Notify Ig Review",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        1240
+      ],
+      "parameters": {
+        "name": "notify_ig_review",
+        "description": "Notify for IG review. Inputs: reviewer, review_channel, post_url, ig_caption, ig_post_image_filename, ig_reel_filename, ig_story_filename.",
+        "jsCode": "const reviewerSafe = (typeof reviewer === 'string' && reviewer.trim()) ? reviewer.trim() : 'editor';\nconst message = `IG assets ready for review${post_url ? ` (blog: ${post_url})` : ''}.`;\n\nreturn {\n  json: {\n    review_request: {\n      channel: (typeof review_channel === 'string' && review_channel.trim()) ? review_channel.trim() : 'discord',\n      reviewer: reviewerSafe,\n      message,\n      assets: {\n        ig_caption: (typeof ig_caption === 'string' ? ig_caption : ''),\n        ig_post_image: (typeof ig_post_image_filename === 'string' ? ig_post_image_filename : ''),\n        ig_reel: (typeof ig_reel_filename === 'string' ? ig_reel_filename : ''),\n        ig_story: (typeof ig_story_filename === 'string' ? ig_story_filename : '')\n      }\n    },\n    notes: 'Replace with a Discord/Slack/Email node.'\n  }\n};"
+      }
+    },
+    {
+      "id": "5861ee00-e2e1-4f25-bd09-6965fbecaf46",
+      "name": "Publish Ig Posts",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        1380
+      ],
+      "parameters": {
+        "name": "publish_ig_posts",
+        "description": "Publish IG post/reel/story. Inputs: approval_ig (boolean) and asset references.",
+        "jsCode": "const approved = (typeof approval_ig === 'boolean') ? approval_ig : (typeof approved === 'boolean' ? approved : false);\nreturn {\n  json: {\n    publish: {\n      approved,\n      status: approved ? 'queued' : 'blocked',\n      reason: approved ? null : 'approval_ig is false'\n    },\n    notes: 'Replace with Instagram Graph API calls.'\n  }\n};"
+      }
+    },
+    {
+      "id": "00988b0a-fb99-463d-89ef-835891f26fe7",
+      "name": "Setup Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        240
+      ],
+      "parameters": {
+        "content": "SETUP:\n1) Open 'MCP Subagents Server' node and copy its MCP URL (Test or Production).\n2) Paste that URL (ending in /sse) into MCP Client's sseEndpoint or set MCP_SUBAGENTS_SSE_URL env var.\n3) Connect OpenAI credentials on the OpenAI Chat Model node.\n\nThis workflow uses placeholder tools. Replace tool code with real API calls as needed."
+      }
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Orchestrator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Orchestrator",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Blog Post Text": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Subagents Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Blog Header Image": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Subagents Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Blog Post": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Subagents Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Ig Caption": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Subagents Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Ig Post Image": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Subagents Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Ig Reel Asset": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Subagents Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Ig Story Asset": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Subagents Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Blog Review": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Subagents Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Ig Review": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Subagents Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish Ig Posts": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Subagents Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e53b58e898814086ab06e38cb01225ee"
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "tags": []
+}

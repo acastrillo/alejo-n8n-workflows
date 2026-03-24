@@ -1,0 +1,436 @@
+{
+  "name": "KinexFit Troubleshooting Agent (Discord -> GitHub)",
+  "nodes": [
+    {
+      "parameters": {
+        "guildIds": [
+          "={{ $vars.KINEXFIT_DISCORD_GUILD_ID || '835704682075652178' }}"
+        ],
+        "channelIds": [
+          "={{ $vars.KINEXFIT_DISCORD_INTAKE_CHANNEL_ID || '1405558286773915729' }}"
+        ],
+        "pattern": "every",
+        "additionalFields": {}
+      },
+      "id": "3caeda30-5b3f-4db9-b734-040cd064b3d0",
+      "name": "Discord Trigger",
+      "type": "n8n-nodes-discord-trigger.discordTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1040,
+        0
+      ],
+      "credentials": {
+        "discordBotTriggerApi": {
+          "id": "Kb2RLmkvxXatNXWh",
+          "name": "Discord Bot Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b64a616f-4a46-4f61-98ee-f4f366b634e3",
+              "name": "appName",
+              "value": "kinexfit.com",
+              "type": "string"
+            },
+            {
+              "id": "15933996-e1da-4009-99c5-097ee0fc9f76",
+              "name": "githubToken",
+              "value": "={{ $vars.GITHUB_TOKEN || $env.GITHUB_TOKEN || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "1b6a2d3f-499c-402f-be6a-40b4deff4bb3",
+              "name": "webRepoSlug",
+              "value": "={{ $vars.KINEXFIT_WEB_REPO || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "577698f2-6fbb-4bf1-8027-0e15c7136dee",
+              "name": "iosRepoSlug",
+              "value": "={{ $vars.KINEXFIT_IOS_REPO || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "4ad5e366-9dc0-42ba-b5a0-b8d5d5d90e88",
+              "name": "androidRepoSlug",
+              "value": "={{ $vars.KINEXFIT_ANDROID_REPO || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f69f823f-362c-4454-93af-9711d8bea518",
+              "name": "webDefaultBranch",
+              "value": "={{ $vars.KINEXFIT_WEB_DEFAULT_BRANCH || 'main' }}",
+              "type": "string"
+            },
+            {
+              "id": "2262638e-ba3a-43e9-b993-63ddfa3b7073",
+              "name": "webFixWorkerWorkflow",
+              "value": "={{ $vars.KINEXFIT_WEB_FIX_WORKFLOW || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "9982ed1e-3720-40de-9674-a28037671fb6",
+      "name": "Workflow Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -800,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Required n8n vars:\n- GITHUB_TOKEN\n- KINEXFIT_WEB_REPO (owner/repo)\nOptional:\n- KINEXFIT_IOS_REPO\n- KINEXFIT_ANDROID_REPO\n- KINEXFIT_WEB_DEFAULT_BRANCH\n- KINEXFIT_WEB_FIX_WORKFLOW (set to a workflow filename to enable dispatch)\n- KINEXFIT_DISCORD_GUILD_ID\n- KINEXFIT_DISCORD_INTAKE_CHANNEL_ID"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const msg = $json;\n\n// Discord trigger payload varies by node version; be defensive.\nconst content = String(\n  msg.content ??\n  msg.message?.content ??\n  msg.text ??\n  msg.body ??\n  ''\n).trim();\n\nconst attachmentsRaw =\n  (Array.isArray(msg.attachments) && msg.attachments) ||\n  (Array.isArray(msg.message?.attachments) && msg.message.attachments) ||\n  [];\n\nconst attachments = attachmentsRaw.map((a) => ({\n  id: a?.id ?? null,\n  filename: String(a?.filename ?? '').trim(),\n  content_type: String(a?.content_type ?? a?.contentType ?? '').trim(),\n  size: a?.size ?? null,\n  url: String(a?.url ?? a?.proxy_url ?? a?.proxyUrl ?? '').trim(),\n}));\n\nconst attachmentUrls = attachments.map((a) => a.url).filter(Boolean);\n\nconst guildId = String(msg.guild_id ?? msg.guildId ?? '').trim();\nconst channelId = String(msg.channel_id ?? msg.channelId ?? '').trim();\nconst messageId = String(msg.id ?? msg.message_id ?? msg.messageId ?? '').trim();\n\nconst discordMessageUrl = (guildId && channelId && messageId)\n  ? ('https://discord.com/channels/' + guildId + '/' + channelId + '/' + messageId)\n  : '';\n\nconst author = msg.author?.username\n  ? String(msg.author.username)\n  : msg.member?.user?.username\n    ? String(msg.member.user.username)\n    : msg.username\n      ? String(msg.username)\n      : 'unknown';\n\nconst platformGuess = (() => {\n  const text = (content || '').toLowerCase();\n  if (/\\b(ios|iphone|ipad)\\b/i.test(text)) return 'ios';\n  if (/\\bandroid\\b/i.test(text)) return 'android';\n  if (/\\bweb\\b|\\bnext\\.js\\b|\\bnextjs\\b|\\bkinexfit\\.com\\b/i.test(text)) return 'web';\n  return 'unknown';\n})();\n\nconst intake = {\n  source: 'discord',\n  discordMessageUrl,\n  author,\n  content,\n  attachments,\n  attachmentUrls,\n  platform_guess: platformGuess,\n  received_at: new Date().toISOString(),\n};\n\nconst intakeTextParts = [\n  'App: ' + String(msg.appName || 'kinexfit.com'),\n  'Source: Discord',\n  'Author: ' + author,\n  discordMessageUrl ? ('Discord URL: ' + discordMessageUrl) : null,\n  'Platform (user/guess): ' + platformGuess,\n  '',\n  'User message:',\n  content || '(empty)',\n  '',\n  attachmentUrls.length\n    ? ('Attachment URLs:\\n' + attachmentUrls.map((u) => '- ' + u).join('\\n'))\n    : 'Attachment URLs: (none)',\n].filter(Boolean);\n\nconst intakeText = intakeTextParts.join('\\n');\n\nreturn {\n  json: {\n    ...msg,\n    intake,\n    intakeText,\n  },\n};"
+      },
+      "id": "7f140899-24f0-4c12-9310-742c32460db9",
+      "name": "Build Intake",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Normalizes Discord message + attachments into intakeText for the LLM."
+    },
+    {
+      "id": "d41d2ec6-f6ac-487d-8821-de1717c62c13",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        240
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.intakeText }}",
+        "options": {
+          "systemMessage": "You are KinexFit's troubleshooting assistant for a fitness app.\n\nInput: a bug report message (sometimes with screenshot URLs).\nTask: extract a clean, actionable triage that an engineer can execute.\n\nReturn ONLY valid JSON (no markdown, no code fences, no extra keys).\nSchema:\n{\n  \"platform\": \"web\" | \"ios\" | \"android\" | \"unknown\",\n  \"environment\": \"prod\" | \"staging\" | \"dev\" | \"unknown\",\n  \"severity\": \"blocker\" | \"high\" | \"medium\" | \"low\" | \"unknown\",\n  \"title\": string,\n  \"summary\": string,\n  \"repro_steps\": string[],\n  \"expected\": string,\n  \"actual\": string,\n  \"suspected_area\": string,\n  \"questions\": string[],\n  \"recommended_labels\": string[]\n}\n\nRules:\n- Keep title short and specific.\n- If platform is not clearly stated, infer from context (Next.js => web).\n- If you cannot determine environment/severity, use \"unknown\".\n- If there are screenshot URLs, mention what to look for in them, but do not claim you can see them unless the text describes it."
+        }
+      },
+      "id": "89c162c6-ac11-4087-b8d6-7c4753c797b8",
+      "name": "AI Triage (JSON)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -320,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Returns strict JSON. If parsing fails, the next node will capture raw output."
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const cfg = $('Workflow Config').item.json;\nconst intakeNode = $('Build Intake').item.json;\nconst intake = intakeNode.intake || {};\n\nconst raw = String($json.output || '').trim();\n\nlet triage = null;\nlet parseError = null;\nif (raw) {\n  try {\n    triage = JSON.parse(raw);\n  } catch (e) {\n    parseError = String(e?.message || e);\n  }\n}\nif (!triage || typeof triage !== 'object') triage = {};\n\nconst normalizePlatform = (value) => {\n  const v = String(value || '').toLowerCase().trim();\n  if (v === 'web' || v === 'ios' || v === 'android') return v;\n  if (v.includes('iphone') || v.includes('ios')) return 'ios';\n  if (v.includes('android')) return 'android';\n  if (v.includes('web') || v.includes('next')) return 'web';\n  return String(intake.platform_guess || 'unknown');\n};\n\nconst platform = normalizePlatform(triage.platform);\n\nconst repoSlug = (() => {\n  const web = String(cfg.webRepoSlug || '').trim();\n  const ios = String(cfg.iosRepoSlug || '').trim();\n  const android = String(cfg.androidRepoSlug || '').trim();\n\n  if (platform === 'ios' && ios) return ios;\n  if (platform === 'android' && android) return android;\n\n  // Default to web repo for web/unknown.\n  return web;\n})();\n\nconst githubToken = String(cfg.githubToken || '').trim();\nif (!githubToken) {\n  throw new Error('Missing GitHub token. Set $vars.GITHUB_TOKEN (or $env.GITHUB_TOKEN) in n8n.');\n}\n\nif (!repoSlug) {\n  throw new Error('Missing repo slug. Set $vars.KINEXFIT_WEB_REPO (and optionally KINEXFIT_IOS_REPO / KINEXFIT_ANDROID_REPO).');\n}\n\nconst asArray = (v) => Array.isArray(v) ? v : [];\n\nconst titleBase = String(triage.title || '').trim()\n  || (String(intake.content || '').split('\\n')[0].trim().slice(0, 120) || 'Bug report');\n\nconst issueTitle = ('[' + platform.toUpperCase() + '] ' + titleBase).slice(0, 240);\n\nconst summary = String(triage.summary || '').trim();\nconst severity = String(triage.severity || 'unknown').trim();\nconst environment = String(triage.environment || 'unknown').trim();\n\nconst lines = [];\nlines.push('## Intake');\nlines.push('- Source: Discord');\nif (intake.discordMessageUrl) lines.push('- Discord message: ' + intake.discordMessageUrl);\nlines.push('- Author: ' + (intake.author || 'unknown'));\nlines.push('- Received: ' + (intake.received_at || ''));\nlines.push('');\n\nlines.push('## Classification');\nlines.push('- Platform: ' + platform);\nlines.push('- Environment: ' + environment);\nlines.push('- Severity: ' + severity);\nlines.push('');\n\nlines.push('## User Report');\nlines.push(String(intake.content || '(empty)'));\nlines.push('');\n\nlines.push('## Attachments');\nconst urls = asArray(intake.attachmentUrls).filter(Boolean);\nif (urls.length) {\n  for (const u of urls) lines.push('- ' + String(u));\n} else {\n  lines.push('(none)');\n}\nlines.push('');\n\nif (summary) {\n  lines.push('## AI Summary');\n  lines.push(summary);\n  lines.push('');\n}\n\nconst repro = asArray(triage.repro_steps);\nif (repro.length) {\n  lines.push('## Steps To Reproduce');\n  for (const step of repro) lines.push('1. ' + String(step));\n  lines.push('');\n}\n\nconst expected = String(triage.expected || '').trim();\nconst actual = String(triage.actual || '').trim();\nif (expected || actual) {\n  lines.push('## Expected vs Actual');\n  if (expected) lines.push('**Expected:** ' + expected);\n  if (actual) lines.push('**Actual:** ' + actual);\n  lines.push('');\n}\n\nconst suspectedArea = String(triage.suspected_area || '').trim();\nif (suspectedArea) {\n  lines.push('## Suspected Area');\n  lines.push(suspectedArea);\n  lines.push('');\n}\n\nconst questions = asArray(triage.questions);\nif (questions.length) {\n  lines.push('## Questions / Missing Info');\n  for (const q of questions) lines.push('- ' + String(q));\n  lines.push('');\n}\n\nif (parseError) {\n  lines.push('---');\n  lines.push('(n8n) Note: triage JSON parse failed: ' + parseError);\n  lines.push('Raw model output (truncated):');\n  lines.push(raw.slice(0, 8000));\n  lines.push('---');\n}\n\nconst baseLabels = ['bug', 'platform:' + platform];\nconst modelLabels = asArray(triage.recommended_labels).map((s) => String(s).trim()).filter(Boolean);\nconst issueLabels = Array.from(new Set([...baseLabels, ...modelLabels])).slice(0, 20);\n\nconst doFixWorker = platform === 'web' && String(cfg.webFixWorkerWorkflow || '').trim() !== '';\n\nreturn {\n  json: {\n    platform,\n    repoSlug,\n    issueTitle,\n    issueBody: lines.join('\\n'),\n    issueLabels,\n    doFixWorker,\n    webDefaultBranch: String(cfg.webDefaultBranch || 'main'),\n    webFixWorkerWorkflow: String(cfg.webFixWorkerWorkflow || ''),\n  },\n};"
+      },
+      "id": "001bca2d-1aa2-41ac-b908-a1be2559ff60",
+      "name": "Parse Triage + Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Builds repoSlug + GitHub issue payload. Web platform sets doFixWorker=true."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Parse Triage + Route').item.json.repoSlug + '/issues' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Workflow Config').item.json.githubToken }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            },
+            {
+              "name": "User-Agent",
+              "value": "n8n-kinexfit-triage"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ title: $('Parse Triage + Route').item.json.issueTitle, body: $('Parse Triage + Route').item.json.issueBody, labels: $('Parse Triage + Route').item.json.issueLabels }) }}",
+        "options": {}
+      },
+      "id": "0c6785b6-6d83-411b-8047-9167b84644e6",
+      "name": "Create GitHub Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Creates an issue in the repo selected by Parse Triage + Route."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "bb610bb7-db3a-44c8-bf76-2e8d55e78fae",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $('Parse Triage + Route').item.json.doFixWorker }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "46e4fb12-a56b-436d-9857-8b7586459737",
+      "name": "Do Fix Worker?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Web only: dispatches a GitHub Actions workflow that will open/update a PR."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Parse Triage + Route').item.json.repoSlug + '/actions/workflows/' + $('Parse Triage + Route').item.json.webFixWorkerWorkflow + '/dispatches' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Workflow Config').item.json.githubToken }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            },
+            {
+              "name": "User-Agent",
+              "value": "n8n-kinexfit-fix-worker-dispatch"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ ref: $('Parse Triage + Route').item.json.webDefaultBranch, inputs: { issue_number: String($json.number), issue_url: String($json.html_url || ''), platform: String($('Parse Triage + Route').item.json.platform) } }) }}",
+        "options": {}
+      },
+      "id": "40078d17-8f4b-4235-b6e8-2f556d879fba",
+      "name": "Dispatch Fix Worker",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        -120
+      ],
+      "notesInFlow": true,
+      "notes": "Requires KINEXFIT_WEB_FIX_WORKFLOW to be set to a workflow filename that exists in the target repo."
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const route = $('Parse Triage + Route').item.json;\nconst issue = $('Create GitHub Issue').item.json;\n\nlet dispatch = null;\nlet fixWorkerDispatched = false;\ntry {\n  dispatch = $('Dispatch Fix Worker').item.json;\n  fixWorkerDispatched = true;\n} catch (e) {\n  dispatch = null;\n  fixWorkerDispatched = false;\n}\n\nreturn {\n  json: {\n    platform: route.platform,\n    repo: route.repoSlug,\n    issue_number: issue.number,\n    issue_url: issue.html_url,\n    fix_worker_dispatched: fixWorkerDispatched,\n    fix_worker_workflow: route.doFixWorker ? route.webFixWorkerWorkflow : null,\n    notes: fixWorkerDispatched\n      ? 'Fix worker dispatched. Check GitHub Actions for run status.'\n      : (route.platform === 'web'\n          ? 'Web issue created. Fix worker not dispatched (doFixWorker=false).'\n          : 'Issue created. v1 does not auto-fix iOS/Android.'),\n    triage: {\n      title: route.issueTitle,\n      labels: route.issueLabels,\n    },\n    raw_dispatch_response: dispatch,\n  },\n};"
+      },
+      "id": "04706304-d106-41b2-b65b-f82212677ff8",
+      "name": "Output Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Final output for testing: issue link + whether fix worker was dispatched."
+    },
+    {
+      "parameters": {
+        "content": "KINEXFIT TROUBLESHOOTING AGENT (v1)\n\n1) Set n8n Variables:\n- GITHUB_TOKEN\n- KINEXFIT_WEB_REPO (owner/repo)\n- (Optional) KINEXFIT_IOS_REPO, KINEXFIT_ANDROID_REPO\n- (Optional) KINEXFIT_WEB_DEFAULT_BRANCH (default: main)\n- (Optional) KINEXFIT_WEB_FIX_WORKFLOW (set to a workflow filename, e.g. ai-fix-worker.yml)\n- (Optional) KINEXFIT_DISCORD_GUILD_ID, KINEXFIT_DISCORD_INTAKE_CHANNEL_ID\n\n2) Import this workflow into n8n, connect the Discord Trigger credential, and test by sending a Discord message.\n\n3) Web auto-fix is OFF by default. To enable it, create the GitHub Actions workflow in your web repo and set KINEXFIT_WEB_FIX_WORKFLOW to its filename. This n8n flow only DISPATCHES it."
+      },
+      "id": "2e58649c-7e42-4738-b6e9-cf6afb935e47",
+      "name": "Setup Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1040,
+        -320
+      ]
+    }
+  ],
+  "connections": {
+    "Discord Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Config": {
+      "main": [
+        [
+          {
+            "node": "Build Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Intake": {
+      "main": [
+        [
+          {
+            "node": "AI Triage (JSON)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Triage (JSON)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Triage (JSON)": {
+      "main": [
+        [
+          {
+            "node": "Parse Triage + Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Triage + Route": {
+      "main": [
+        [
+          {
+            "node": "Create GitHub Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create GitHub Issue": {
+      "main": [
+        [
+          {
+            "node": "Do Fix Worker?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Do Fix Worker?": {
+      "main": [
+        [
+          {
+            "node": "Dispatch Fix Worker",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Output Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dispatch Fix Worker": {
+      "main": [
+        [
+          {
+            "node": "Output Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "tags": []
+}

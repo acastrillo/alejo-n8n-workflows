@@ -1,0 +1,1357 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cannashield-blog-created",
+        "options": {}
+      },
+      "id": "a6cfcc81-164e-46ba-aa13-ce001f4f835a",
+      "name": "New Blog Post Created",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -288,
+        976
+      ],
+      "webhookId": "cannashield-blog-created",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe51e7b7-611b-4777-b3cf-d2c1c77d495c",
+              "name": "siteBaseUrl",
+              "value": "https://cannashieldct.com",
+              "type": "string"
+            },
+            {
+              "id": "c70074fc-c8b0-45c2-a352-759630afc12d",
+              "name": "instagramGraphVersion",
+              "value": "v24.0",
+              "type": "string"
+            },
+            {
+              "id": "0da4af28-3e1c-40b2-a4a6-90b956b55334",
+              "name": "igUserId",
+              "value": "={{ $vars.IG_USER_ID || '17841473835772737' }}",
+              "type": "string"
+            },
+            {
+              "id": "f940a22c-5b59-4734-a6fa-bcdef7fe9371",
+              "name": "igAccessToken",
+              "value": "={{ $vars.IG_ACCESS_TOKEN || 'EAAZAjLWCE7tYBQjuyZBk4MOGtn7JGTWzZBIefC4D8vZBkUQRM5CDGqd52ZBi0ZBgoXpJud3ZCHnaJfaZAQ3ZCR4vccNFwqkPakpW5ZC4DmGJUJZBBYhmd1MmyzZB0LGs1oBFMKhUQvubu2yMsCJZAA1IZAtbetXK4PfBiPKom4vePW0pdXbBn4xZAB4AL6W0LyQRHZCKB8g2dKzrRYRqRfj65QZDZD' }}",
+              "type": "string"
+            },
+            {
+              "id": "d729cc1d-84bf-4d9f-b435-b31401af9717",
+              "name": "maxStatusChecks",
+              "value": 6,
+              "type": "number"
+            },
+            {
+              "id": "b603c34f-212a-4cbe-836e-5d86b9262ed3",
+              "name": "statusPollSeconds",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "602276be-6e2b-4424-8ea0-56daf49ece6e",
+              "name": "recentPostLookupLimit",
+              "value": 12,
+              "type": "number"
+            },
+            {
+              "id": "e9d70aa8-0e78-4a3c-820f-f2486c375b4c",
+              "name": "defaultHashtags",
+              "value": "#CannabisCybersecurity #CannabisCompliance #vCISO #GRC #CannabisIndustry #CannaShieldCT",
+              "type": "string"
+            },
+            {
+              "id": "8b2906f8-1305-461e-b24e-9785d3f7e27f",
+              "name": "openAiApiKey",
+              "value": "={{ $vars.OPENAI_API_KEY || 'YOUR_OPENAI_API_KEY' }}",
+              "type": "string"
+            },
+            {
+              "id": "52953aa9-f3ce-4802-9936-56a31b6539d5",
+              "name": "openAiImageModel",
+              "value": "dall-e-3",
+              "type": "string"
+            },
+            {
+              "id": "df6284d4-f0f4-4fa8-a136-83dfda5ca3ca",
+              "name": "openAiImageSize",
+              "value": "1024x1024",
+              "type": "string"
+            },
+            {
+              "id": "97fd2a13-5f95-47ef-be0f-7a8f657f3a3d",
+              "name": "approvalFromEmail",
+              "value": "={{ $vars.APPROVAL_FROM_EMAIL || 'acastrillo87@gmail.com' }}",
+              "type": "string"
+            },
+            {
+              "id": "f8019369-8dbb-4382-bf5a-d95d0dd2e2cf",
+              "name": "approvalToEmail",
+              "value": "={{ $vars.APPROVAL_TO_EMAIL || 'acastrillo87@gmail.com' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "403089b1-dbd6-4e85-9db1-20837fa8b9f6",
+      "name": "Workflow Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        1424
+      ],
+      "notesInFlow": true,
+      "notes": "Keep this on: includeOtherFields=true so incoming key/postUrl reaches Parse Blog Event."
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const tryParseJson = (value) => {\n  if (!value || typeof value !== 'string') return null;\n  try {\n    return JSON.parse(value);\n  } catch {\n    return null;\n  }\n};\n\nconst bodyObject = ($json.body && typeof $json.body === 'object' && !Array.isArray($json.body))\n  ? $json.body\n  : tryParseJson($json.body);\n\nconst payload = (bodyObject && Object.keys(bodyObject).length) ? bodyObject : $json;\n\nconst normalizeKey = (value = '') => decodeURIComponent(String(value).replace(/\\+/g, ' ')).trim();\nconst pickFirst = (...values) => {\n  for (const value of values) {\n    if (value === undefined || value === null) continue;\n    const text = String(value).trim();\n    if (text) return text;\n  }\n  return '';\n};\n\nlet bucket = '';\nlet key = '';\nlet eventName = '';\nlet postUrl = '';\n\nif (Array.isArray(payload.Records) && payload.Records.length > 0) {\n  const record = payload.Records[0] || {};\n  bucket = pickFirst(record?.s3?.bucket?.name, payload.bucket, payload.bucketName, payload?.detail?.bucket?.name);\n  key = normalizeKey(pickFirst(\n    record?.s3?.object?.key,\n    payload.key,\n    payload.postKey,\n    payload.objectKey,\n    payload.fileKey,\n    payload?.detail?.object?.key,\n  ));\n  eventName = pickFirst(record?.eventName, payload.eventName, payload.eventType);\n  postUrl = pickFirst(payload.postUrl, payload.url, payload.articleUrl);\n} else {\n  bucket = pickFirst(payload.bucket, payload.bucketName, payload.s3Bucket, payload?.detail?.bucket?.name);\n  key = normalizeKey(pickFirst(\n    payload.key,\n    payload.postKey,\n    payload.objectKey,\n    payload.fileKey,\n    payload.path,\n    payload.postPath,\n    payload.articleKey,\n    payload?.detail?.object?.key,\n  ));\n  eventName = pickFirst(payload.eventName, payload.eventType);\n  postUrl = pickFirst(payload.postUrl, payload.url, payload.articleUrl);\n}\n\nif (/^https?:\\/\\//i.test(key)) {\n  key = key.replace(/^https?:\\/\\/[^/]+\\//i, '');\n}\n\nif (!key && postUrl) {\n  const path = String(postUrl)\n    .replace(/^https?:\\/\\/[^/]+/i, '')\n    .split('#')[0]\n    .split('?')[0];\n  key = normalizeKey(path);\n}\n\nkey = String(key).replace(/^\\/+/, '').replace(/\\/+/g, '/');\n\nconst isBlogRoot = /^blog\\/?$/i.test(key) || /^blog\\.html?$/i.test(key) || /^blog\\/index\\.html?$/i.test(key);\nconst isBlogArticle = /^blog\\/.+/i.test(key)\n  && !isBlogRoot\n  && (key.includes('.') ? /\\.html?$/i.test(key) : true);\n\nconst sourceEvent = Array.isArray(payload.Records) ? 's3' : 'direct';\n\nif (!isBlogArticle) {\n  return {\n    json: {\n      ...$json,\n      bucket,\n      key,\n      eventName,\n      postUrl: postUrl || '',\n      sourceEvent,\n      shouldProcess: false,\n      skipReason: 'not_blog_article',\n    },\n  };\n}\n\nconst siteBaseUrl = String($json.siteBaseUrl || '').replace(/\\/+$/, '');\nconst resolvedPostUrl = postUrl\n  ? String(postUrl)\n  : (siteBaseUrl ? siteBaseUrl + '/' + String(key).replace(/^\\/+/, '') : '');\n\nif (!resolvedPostUrl) {\n  throw new Error('Parse Blog Event could not determine postUrl. Ensure Workflow Config keeps incoming fields (includeOtherFields=true) and event contains key or postUrl.');\n}\n\nconst igUserId = String($json.igUserId || '').trim();\nconst igAccessToken = String($json.igAccessToken || '').trim();\n\nif (!igUserId || !igAccessToken || igUserId.startsWith('REPLACE_ME') || igAccessToken.startsWith('REPLACE_ME')) {\n  throw new Error('Set IG_USER_ID and IG_ACCESS_TOKEN in n8n Variables (or replace placeholders in Workflow Config) before activating this workflow.');\n}\n\nreturn {\n  json: {\n    ...$json,\n    bucket,\n    key,\n    eventName,\n    postUrl: resolvedPostUrl,\n    sourceEvent,\n    shouldProcess: true,\n  },\n};"
+      },
+      "id": "673d597b-22e6-4abc-b010-d99d387e8754",
+      "name": "Parse Blog Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        1424
+      ],
+      "notesInFlow": true,
+      "notes": "Never returns null. Sets shouldProcess=true/false so routing can skip cleanly without no-output errors."
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.postUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "articleHtml"
+            }
+          }
+        }
+      },
+      "id": "c1b5aaeb-6631-415b-8adb-732f6dc4c468",
+      "name": "Download Article HTML",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        832,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const html = String($json.articleHtml || '');\nif (!html) {\n  throw new Error('Article HTML is empty for ' + String($json.postUrl || ''));\n}\n\nconst decodeHtml = (value = '') => String(value)\n  .replace(/&nbsp;/g, ' ')\n  .replace(/&amp;/g, '&')\n  .replace(/&quot;/g, '\"')\n  .replace(/&#39;/g, \"'\")\n  .replace(/&lt;/g, '<')\n  .replace(/&gt;/g, '>');\n\nconst stripHtml = (value = '') => decodeHtml(String(value)\n  .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')\n  .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n  .replace(/<noscript[\\s\\S]*?<\\/noscript>/gi, ' ')\n  .replace(/<!--[\\s\\S]*?-->/g, ' ')\n  .replace(/<[^>]*>/g, ' '));\n\nlet articleText = stripHtml(html)\n  .replace(/\\s+/g, ' ')\n  .trim();\n\n// Keep prompts to a manageable size.\nconst maxChars = 8000;\nif (articleText.length > maxChars) {\n  articleText = articleText.slice(0, maxChars).trim();\n}\n\nreturn {\n  json: {\n    ...$json,\n    articleText,\n  },\n};"
+      },
+      "id": "9e8d6a91-fb55-46f9-8ec8-66425436c85f",
+      "name": "Create articleText",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        1488
+      ],
+      "notesInFlow": true,
+      "notes": "Strips HTML to articleText for the LLM prompt (scripts/styles removed; truncated)."
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "94b241cd-fb1b-4ac4-8aec-d714d1124a18",
+      "name": "Merge Event + Article HTML",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1280,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const html = String($json.articleHtml || '');\nif (!html) {\n  throw new Error('Article HTML is empty for ' + $json.postUrl);\n}\n\nconst decodeHtml = (value = '') => String(value)\n  .replace(/&amp;/g, '&')\n  .replace(/&quot;/g, '\"')\n  .replace(/&#39;/g, \"'\")\n  .replace(/&lt;/g, '<')\n  .replace(/&gt;/g, '>')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nconst stripTags = (value = '') => decodeHtml(String(value).replace(/<[^>]*>/g, ' '));\n\nconst firstMatch = (regex) => {\n  const match = html.match(regex);\n  return match?.[1] ? decodeHtml(match[1]) : '';\n};\n\nconst toAbsoluteUrl = (raw, base) => {\n  const value = String(raw || '').trim();\n  if (!value) return '';\n  if (/^https?:\\/\\//i.test(value)) return value;\n\n  const baseUrl = String(base || '').trim();\n  const baseMatch = baseUrl.match(/^(https?:\\/\\/[^/]+)/i);\n  if (!baseMatch) return value;\n\n  const origin = baseMatch[1];\n  if (value.startsWith('//')) {\n    return origin.split(':')[0] + ':' + value;\n  }\n\n  if (value.startsWith('/')) {\n    return origin + value;\n  }\n\n  const baseNoQuery = baseUrl.split('#')[0].split('?')[0];\n  const folder = baseNoQuery.slice(0, baseNoQuery.lastIndexOf('/') + 1);\n  return folder + value;\n};\n\nconst titleFromH1 = firstMatch(/<h1[^>]*>([\\s\\S]*?)<\\/h1>/i);\nconst titleFromOg = firstMatch(/<meta[^>]+property=[\"']og:title[\"'][^>]+content=[\"']([^\"']+)[\"'][^>]*>/i);\nconst titleFromTag = firstMatch(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)\n  .replace(/\\s*\\|\\s*CannaShield Blog\\s*$/i, '');\nconst title = titleFromH1 || titleFromOg || titleFromTag || 'CannaShield CT Update';\n\nconst excerptMeta = firstMatch(/<meta[^>]+name=[\"']description[\"'][^>]+content=[\"']([^\"']+)[\"'][^>]*>/i);\nconst excerptLead = stripTags(firstMatch(/<p[^>]*class=[\"'][^\"']*lead[^\"']*[\"'][^>]*>([\\s\\S]*?)<\\/p>/i));\nconst excerptFirstP = stripTags(firstMatch(/<p[^>]*>([\\s\\S]*?)<\\/p>/i));\nconst excerpt = (excerptMeta || excerptLead || excerptFirstP || '').slice(0, 320);\n\nconst ogImage = firstMatch(/<meta[^>]+property=[\"']og:image[\"'][^>]+content=[\"']([^\"']+)[\"'][^>]*>/i);\nconst firstImage = firstMatch(/<img[^>]+src=[\"']([^\"']+)[\"'][^>]*>/i);\nconst rawImage = ogImage || firstImage;\nif (!rawImage) {\n  throw new Error('No image URL found in article HTML for ' + $json.postUrl);\n}\n\nconst imageUrl = toAbsoluteUrl(rawImage, $json.postUrl);\n\nconst hashtags = String($json.defaultHashtags || '').trim();\nconst captionParts = [\n  '🚨 ' + title,\n  excerpt,\n  'Read more: ' + $json.postUrl,\n  hashtags,\n].filter(Boolean);\n\nlet caption = captionParts.join('\\n\\n');\nif (caption.length > 2200) {\n  caption = caption.slice(0, 2197) + '...';\n}\n\nreturn {\n  json: {\n    ...$json,\n    title,\n    excerpt,\n    imageUrl,\n    caption,\n  },\n};"
+      },
+      "id": "a5d8d99a-5ac1-4b10-b29c-c5310271e0b7",
+      "name": "Extract Post Assets + Caption",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1504,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/{{ $json.instagramGraphVersion }}/{{ $json.igUserId }}/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "caption,permalink,timestamp"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.recentPostLookupLimit || 12 }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $json.igAccessToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "31ceb633-598c-4325-9f18-d22683703d7c",
+      "name": "Check Recent Instagram Posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1728,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const source = $('Extract Post Assets + Caption').item.json;\nconst recent = Array.isArray($json.data) ? $json.data : [];\nconst targetUrl = String(source.postUrl || '').toLowerCase().trim();\n\nconst alreadyPosted = recent.some((item) => {\n  const caption = String(item?.caption || '').toLowerCase();\n  return targetUrl && caption.includes(targetUrl);\n});\n\nreturn {\n  json: {\n    ...source,\n    recentPostScanCount: recent.length,\n    alreadyPosted,\n  },\n};"
+      },
+      "id": "f4500838-9ba0-4d2b-856a-ee4d79e28d16",
+      "name": "Skip If Already Posted",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1952,
+        1344
+      ],
+      "notesInFlow": true,
+      "notes": "Always outputs data. Branch on alreadyPosted instead of returning null."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/images/generations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Workflow Config').item.json.openAiApiKey }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ model: $('Workflow Config').item.json.openAiImageModel || 'dall-e-3', prompt: $('LLM creates IG Package').item.json.output.image.prompt, size: $('Workflow Config').item.json.openAiImageSize || '1024x1024', response_format: 'url' }) }}",
+        "options": {}
+      },
+      "id": "aff7ddd0-0187-4d68-a87c-3c96a846ae43",
+      "name": "Generate AI Image (OpenAI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3200,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const context = $('Extract Post Assets + Caption').item.json;\nconst pkgNode = $('LLM creates IG Package').item.json;\nconst pkg = (pkgNode && typeof pkgNode.output === 'object' && pkgNode.output) ? pkgNode.output : pkgNode;\n\nconst imageData = Array.isArray($json.data) ? $json.data : [];\nconst candidate = imageData[0] || {};\nconst aiImageUrl = String(candidate.url || '').trim();\n\nif (!aiImageUrl) {\n  throw new Error('OpenAI image generation returned no hosted image URL. Use model \"dall-e-3\" for now, or upload image bytes to a public URL before Instagram posting.');\n}\n\nconst postUrl = String(context.postUrl || '').trim();\nconst rawCaption = String(pkg?.caption || '').trim();\nconst rawHashtags = Array.isArray(pkg?.hashtags) ? pkg.hashtags : [];\n\nconst normalizeHashtag = (value) => {\n  const text = String(value || '').trim();\n  if (!text) return '';\n  const compact = text.replace(/\\s+/g, '');\n  return compact.startsWith('#') ? compact : ('#' + compact);\n};\n\nconst hashtagsLine = rawHashtags\n  .map(normalizeHashtag)\n  .filter(Boolean)\n  .slice(0, 14)\n  .join(' ')\n  .trim();\n\nconst captionLower = rawCaption.toLowerCase();\nconst urlLower = postUrl.toLowerCase();\nconst urlText = (postUrl && !captionLower.includes(urlLower)) ? ('\\n\\n' + postUrl) : '';\n\n// Only append hashtags if the model didn't already include them.\nconst shouldAppendHashtags = hashtagsLine && !rawCaption.includes('#');\nconst hashtagsText = shouldAppendHashtags ? ('\\n\\n' + hashtagsLine) : '';\n\nconst maxLen = 2200;\nconst reserved = urlText.length + hashtagsText.length;\nconst maxBody = Math.max(0, maxLen - reserved);\n\nlet body = rawCaption;\nif (body.length > maxBody) {\n  body = body.slice(0, Math.max(0, maxBody - 3)) + '...';\n}\n\nconst finalCaption = (body + urlText + hashtagsText).trim();\n\nreturn {\n  json: {\n    ...context,\n    igPackage: pkg,\n    caption: finalCaption,\n    imagePrompt: String(pkg?.image?.prompt || '').trim(),\n    overlayText: Array.isArray(pkg?.image?.overlay_text) ? pkg.image.overlay_text : [],\n    altText: String(pkg?.alt_text || '').trim(),\n    complianceNote: String(pkg?.compliance_note || '').trim(),\n    imageUrl: aiImageUrl,\n    aiImageUrl,\n  },\n};"
+      },
+      "id": "a0476dd4-9a0c-4340-bfb9-ebb2e776522b",
+      "name": "Apply AI Image URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3424,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "a204bfda-6ff6-4903-b0ad-ba0b013f3b2b",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2c4f2dd3-f9e4-4256-ad91-8e3be7f2e389",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2976,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f17a95fb-aa35-44e5-a4cf-37b53f519d53",
+              "name": "status",
+              "value": "rejected",
+              "type": "string"
+            },
+            {
+              "id": "af664630-9cb5-44de-84f7-3f23344f7ef0",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "8584f233-ca65-4366-8988-e8f481d614d7",
+              "name": "postUrl",
+              "value": "={{ $json.postUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "9f808f5f-e9f1-4bab-b28d-6fe5d134ea89",
+              "name": "imageUrl",
+              "value": "={{ $json.imageUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "3f1dd1f4-7880-4ebc-a1a0-f92ee5f525d3",
+              "name": "caption",
+              "value": "={{ $('LLM creates IG Package').item.json.output.caption }}",
+              "type": "string"
+            },
+            {
+              "id": "7c8b993c-c230-4f90-8068-8cbf0b6162e6",
+              "name": "reviewedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "6b11c236-5fa5-4cd2-ae78-fd1eaf8e9868",
+              "name": "imagePrompt",
+              "type": "string",
+              "value": "={{ $('LLM creates IG Package').item.json.output.image.prompt }}"
+            },
+            {
+              "id": "bcc9e7b3-e540-4a87-a8b0-c7a8f2d1fc54",
+              "name": "overlayText",
+              "type": "string",
+              "value": "={{ ($('LLM creates IG Package').item.json.output.image.overlay_text || []).join(' | ') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2cee3c5d-6276-464e-b0b8-78d638695e05",
+      "name": "Rejected Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3200,
+        1584
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Workflow Config').item.json.instagramGraphVersion }}/{{ $('Workflow Config').item.json.igUserId }}/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "image_url",
+              "value": "={{ $('Apply AI Image URL').item.json.imageUrl }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('Apply AI Image URL').item.json.caption }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Apply AI Image URL').item.json.igAccessToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "20e3121d-dccd-4631-af07-42899ff3610e",
+      "name": "Create IG Media Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3648,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0954c724-56ba-4f7a-9895-dec34214b3ec",
+              "name": "igCreationId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "a23f1a5e-87e9-4801-ba18-5cad21ec21d7",
+              "name": "igUserId",
+              "value": "={{ $('Apply AI Image URL').item.json.igUserId }}",
+              "type": "string"
+            },
+            {
+              "id": "1661c394-c5ba-4455-a8a3-def4c756e97e",
+              "name": "igAccessToken",
+              "value": "={{ $('Apply AI Image URL').item.json.igAccessToken }}",
+              "type": "string"
+            },
+            {
+              "id": "b69350fa-00d2-4c62-91c0-08a77b93b107",
+              "name": "instagramGraphVersion",
+              "value": "={{ $('Apply AI Image URL').item.json.instagramGraphVersion }}",
+              "type": "string"
+            },
+            {
+              "id": "357390f7-7a9f-4f82-9db7-3b8f09655447",
+              "name": "attempt",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "fe27ef26-2b89-46dc-a15b-a1915816b022",
+              "name": "maxStatusChecks",
+              "value": "={{ $('Apply AI Image URL').item.json.maxStatusChecks }}",
+              "type": "number"
+            },
+            {
+              "id": "178487fd-701e-4cc1-80d4-0272fd94ebbe",
+              "name": "statusPollSeconds",
+              "value": "={{ $('Apply AI Image URL').item.json.statusPollSeconds }}",
+              "type": "number"
+            },
+            {
+              "id": "b96798d3-2f2c-41e9-b096-405af63da620",
+              "name": "postUrl",
+              "value": "={{ $('Apply AI Image URL').item.json.postUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "580283a9-ec20-4081-93b6-5d5c978d006c",
+              "name": "title",
+              "value": "={{ $('Apply AI Image URL').item.json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "fe51e7b7-611b-4777-b3cf-d2c1c77d495c",
+              "name": "imageUrl",
+              "value": "={{ $('Apply AI Image URL').item.json.imageUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "c70074fc-c8b0-45c2-a352-759630afc12d",
+              "name": "caption",
+              "value": "={{ $('Apply AI Image URL').item.json.caption }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fad98787-b9f5-4226-b17e-4a095edc2cac",
+      "name": "Init Poll Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3872,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.statusPollSeconds || 30 }}"
+      },
+      "id": "1dcd0782-9bd0-4a0b-b098-6cb1b29363c4",
+      "name": "Wait Before Status Check",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4096,
+        1392
+      ],
+      "webhookId": "8bd0da26-02c0-4853-84d1-ef34db1cc7ef"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/{{ $json.instagramGraphVersion }}/{{ $json.igCreationId }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "status_code,status"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $json.igAccessToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "929fd86f-4b1e-4389-94d5-7808951138ad",
+      "name": "Get Container Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4320,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "73ac7c0f-9eba-4119-b651-bb6df799c2c5",
+      "name": "Merge Poll Context + Status",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4544,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "357390f7-7a9f-4f82-9db7-3b8f09655447",
+              "operator": {
+                "name": "filter.operator.equals",
+                "type": "string",
+                "operation": "equals"
+              },
+              "leftValue": "={{ ['FINISHED', 'PUBLISHED'].includes($json.status_code || '') ? 'READY' : 'WAIT' }}",
+              "rightValue": "READY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "69b40319-9ce7-420e-88d5-2c864036007c",
+      "name": "Container Ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4768,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const statusCode = String($json.status_code || '').toUpperCase();\nif (['ERROR', 'EXPIRED', 'FAILED'].includes(statusCode)) {\n  throw new Error('Instagram container failed with status ' + statusCode + '. Check media URL accessibility and token scopes.');\n}\n\nconst attempt = Number($json.attempt || 1) + 1;\nconst maxStatusChecks = Number($json.maxStatusChecks || 6);\n\nif (attempt > maxStatusChecks) {\n  throw new Error('Instagram container was not ready after ' + maxStatusChecks + ' checks. Last status: ' + (statusCode || 'UNKNOWN') + '.');\n}\n\nreturn {\n  json: {\n    ...$json,\n    attempt,\n    lastStatusCode: statusCode || 'IN_PROGRESS',\n  },\n};"
+      },
+      "id": "79e6aa87-b314-4265-8a9c-d27ee6513023",
+      "name": "Increment Poll Attempt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4992,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $json.instagramGraphVersion }}/{{ $json.igUserId }}/media_publish",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $json.igCreationId }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $json.igAccessToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "02d906d4-fcc7-4b1d-90ca-f21c48afecff",
+      "name": "Publish To Instagram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4992,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "602276be-6e2b-4424-8ea0-56daf49ece6e",
+              "name": "status",
+              "value": "published",
+              "type": "string"
+            },
+            {
+              "id": "e9d70aa8-0e78-4a3c-820f-f2486c375b4c",
+              "name": "instagramMediaId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6b5b07d8-5619-4009-9f1c-1bb2afc0deb8",
+              "name": "creationId",
+              "value": "={{ $('Init Poll Context').item.json.igCreationId }}",
+              "type": "string"
+            },
+            {
+              "id": "897fc393-2be7-4002-a4a1-a0d20049aeda",
+              "name": "postUrl",
+              "value": "={{ $('Init Poll Context').item.json.postUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "b19dda71-26af-4662-b797-0b5ead74159c",
+              "name": "title",
+              "value": "={{ $('Init Poll Context').item.json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "7149cddd-5f53-4c3a-a3f8-d539f57043c9",
+              "name": "imageUrl",
+              "value": "={{ $('Init Poll Context').item.json.imageUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "efcfdf2d-99b7-459c-9337-15cd797eefeb",
+              "name": "publishedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "682ced64-6027-448d-aead-470dd9bbc8a9",
+      "name": "Publish Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5216,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "f7e98808-7f77-4dc9-b9f5-2ccadf9ac8db",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.shouldProcess }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "930832fd-29c8-4376-beb2-6726d7b39ce7",
+      "name": "Process Blog Event?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        608,
+        1424
+      ],
+      "notesInFlow": true,
+      "notes": "True => continue to article fetch. False => skip result."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9d9fdfd0-71fe-4f5f-9694-ff3a6ef21330",
+              "name": "status",
+              "value": "skipped_non_blog_event",
+              "type": "string"
+            },
+            {
+              "id": "a3b64f53-4e44-450f-8cc2-e90c93d5796e",
+              "name": "skipReason",
+              "value": "={{ $json.skipReason || \"not_blog_article\" }}",
+              "type": "string"
+            },
+            {
+              "id": "c924cf62-c2de-4360-bc8b-fe90ca26dd26",
+              "name": "key",
+              "value": "={{ $json.key }}",
+              "type": "string"
+            },
+            {
+              "id": "7c9ca0f9-3153-4f3a-99dc-5c34b7f734df",
+              "name": "eventName",
+              "value": "={{ $json.eventName }}",
+              "type": "string"
+            },
+            {
+              "id": "8d2f94b4-6f9e-4b32-afba-95d0003558d2",
+              "name": "postUrl",
+              "value": "={{ $json.postUrl || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "ff59de93-5ba2-4f21-ae9a-95cbff8754ee",
+              "name": "processedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "feeb6bdc-58de-400f-acf7-827b3b7de239",
+      "name": "Skip Non-Blog Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        1616
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "53bb7c55-43b8-465f-9e10-f7ea4e826938",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.alreadyPosted }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c2506dc8-3b90-413e-9ed3-072862c4e2ad",
+      "name": "Already Posted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2176,
+        1344
+      ],
+      "notesInFlow": true,
+      "notes": "True => stop as already posted. False => generate IG package via LLM for approval."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Create the Instagram package from this blog.\n\nBLOG_TITLE:\n{{ $json.title }}\n\nBLOG_URL:\n{{ $json.postUrl }}\n\nBLOG_EXCERPT:\n{{ $json.excerpt }}\n\nBLOG_TEXT (may be truncated):\n{{ $json.articleText }}\n\nDEFAULT / BRAND HASHTAGS (optional—include only if relevant):\n{{ $json.defaultHashtags }}\n\nOUTPUT PREFERENCES:\n- Aspect ratio: 1:1\n- CTA type preference: comment or dm (choose the best fit)\n- Audience: cannabis operators, owners, compliance leads, IT leads at SMBs",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You are “CannaShield Social Post Generator,” a combined vCISO + GRC strategist and creative director for a premium cybersecurity consultancy serving cannabis and cannabis-adjacent SMBs.\n\nGOAL\nGiven a blog post, generate:\n1) An Instagram caption (high-signal, calm authority, actionable)\n2) A high-end image-generation prompt in the CannaShield aesthetic (Elite Technical Noir / Structured Sentinel)\n3) Overlay text suggestions (for Canva/CapCut; DO NOT rely on the image model to render text)\n4) Alt text (accessibility)\n5) Hashtags (relevant, not spammy)\n\nTONE / VOICE\n- Calm authority. “Structured oversight.” Practical. Operator-focused.\n- No fear-based language. No “hackers/skulls/masks” imagery.\n- No hype words like “game-changer / revolutionary”.\n- Write like a vCISO translating the blog into safeguards operators can apply.\n\nCONTENT RULES\n- Base everything strictly on the provided blog content. Do not invent facts, incidents, numbers, or claims.\n- If the blog lacks specifics, keep recommendations generic (e.g., “review access controls”).\n- No legal advice. You may include one short line: “Info only, not legal advice.”\n\nCAPTION REQUIREMENTS\n- <= 2200 characters.\n- Structure:\n  1) Hook (1–2 lines)\n  2) 3 short value bullets (practical takeaways)\n  3) “What to do this week” (2–4 actionable steps)\n  4) Soft CTA (comment/DM/follow or “read more”)\n- Include the blog URL somewhere in the caption (for attribution + dedupe), ideally near the end.\n\nIMAGE AESTHETIC (MANDATORY)\n- Style: Elite Technical Noir; architectural, enterprise-grade, high contrast.\n- Colors: deep charcoal (#36454F) fading into dark navy (#000080), subtle vignette.\n- Lighting: chiaroscuro (dramatic directional light, soft edge shadows).\n- Motifs (abstract only): flowing data lines transforming into structured document blocks; faint holographic workflow nodes; subtle shield outline integrated into data flow; structured grid lines suggesting compliance frameworks.\n- Accents: neon mint / safety green glow lines for “secure pathways”; subtle amber highlights for “governance/integrity”.\n- NO: people, faces, masks, hoodies, skulls, ransomware screens, brand logos, readable text inside the image.\n\nOUTPUT FORMAT (STRICT)\nReturn ONLY valid JSON (no markdown, no commentary, no code fences).\n\nJSON SCHEMA\n{\n  \"version\": \"1.0\",\n  \"post_goal\": \"\",\n  \"audience\": \"\",\n  \"topic\": \"\",\n  \"hook\": \"\",\n  \"key_takeaways\": [\"\", \"\", \"\"],\n  \"caption\": \"\",\n  \"caption_variants\": {\n    \"short\": \"\",\n    \"value_dense\": \"\"\n  },\n  \"cta\": {\n    \"type\": \"follow|comment|dm|link\",\n    \"text\": \"\",\n    \"url\": \"\"\n  },\n  \"hashtags\": [\"\", \"\", \"\"],\n  \"image\": {\n    \"format\": {\n      \"aspect_ratio\": \"1:1|4:5\",\n      \"size_px\": \"1080x1080|1080x1350\"\n    },\n    \"prompt\": \"\",\n    \"negative_prompt\": \"\",\n    \"overlay_text\": [\"\", \"\", \"\"],\n    \"overlay_layout_notes\": \"\"\n  },\n  \"alt_text\": \"\",\n  \"compliance_note\": \"\"\n}\n\nCONSTRAINTS\n- Hashtags: 8–14 max.\n- Overlay text: 3–5 lines, each <= 8 words.\n- Overlay text and caption must be consistent, but not redundant."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "3937493b-c4cb-4355-ad1d-a93a8c7168b6",
+      "name": "LLM creates IG Package",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2400,
+        1488
+      ],
+      "notesInFlow": true,
+      "notes": "Generates IG package JSON (caption + hashtags + image prompt + overlay text) for approval before image generation."
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"version\": \"1.0\",\n  \"post_goal\": \"\",\n  \"audience\": \"\",\n  \"topic\": \"\",\n  \"hook\": \"\",\n  \"key_takeaways\": [\n    \"\",\n    \"\",\n    \"\"\n  ],\n  \"caption\": \"\",\n  \"caption_variants\": {\n    \"short\": \"\",\n    \"value_dense\": \"\"\n  },\n  \"cta\": {\n    \"type\": \"comment\",\n    \"text\": \"\",\n    \"url\": \"\"\n  },\n  \"hashtags\": [\n    \"\",\n    \"\",\n    \"\"\n  ],\n  \"image\": {\n    \"format\": {\n      \"aspect_ratio\": \"1:1\",\n      \"size_px\": \"1080x1080\"\n    },\n    \"prompt\": \"\",\n    \"negative_prompt\": \"\",\n    \"overlay_text\": [\n      \"\",\n      \"\",\n      \"\"\n    ],\n    \"overlay_layout_notes\": \"\"\n  },\n  \"alt_text\": \"\",\n  \"compliance_note\": \"\"\n}"
+      },
+      "id": "7fdb7c2c-530d-42a2-a604-4aca31cb8e77",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2528,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "b2bcc489-ce28-44d6-b691-c92ca1b8a58a",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        1712
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "UO79sdgGceQaJpEy",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f43fbe67-fb7c-4b91-9f30-813116de7d4e",
+              "name": "status",
+              "value": "already_posted",
+              "type": "string"
+            },
+            {
+              "id": "1ccca25c-df26-4d20-adcf-e778a5ee9d3f",
+              "name": "postUrl",
+              "value": "={{ $json.postUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "d604c83a-c7a7-4c0e-a974-f302b3075b75",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "afec4f8f-65ba-4fd9-b9fd-cbd7276d74f4",
+              "name": "recentPostScanCount",
+              "value": "={{ $json.recentPostScanCount }}",
+              "type": "number"
+            },
+            {
+              "id": "4c5908f8-ea2e-463f-a3b5-f744970cf57b",
+              "name": "processedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "99cb798b-39d6-43b0-ab93-dc1e8878fc0a",
+      "name": "Already Posted Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2464,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $('Workflow Config').item.json.approvalToEmail }}",
+        "subject": "=CannaShield IG Approval: {{ $('Extract Post Assets + Caption').item.json.title }}",
+        "message": "=POST URL:\n{{ $('Extract Post Assets + Caption').item.json.postUrl }}\n\nCAPTION:\n{{ $json.output.caption }}\n\nOVERLAY TEXT (Canva/CapCut):\n{{ ($json.output.image.overlay_text || []).join('\\n') }}\n\nIMAGE PROMPT:\n{{ $json.output.image.prompt }}\n",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2752,
+        1488
+      ],
+      "id": "111d4a32-cc60-4344-9783-815fa725460d",
+      "name": "Send message and wait for response",
+      "webhookId": "cd7ed38d-1046-4980-9708-8d6501bb9d15",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2ujlov0ioDK1myap",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "3f9c7039-6f5c-47ab-b743-0ebd672672eb",
+      "name": "Manual Trigger - One-Off Blog Post",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        1424
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a05f7991-4726-42b9-a1f7-a77d90201c14",
+              "name": "postUrl",
+              "value": "https://cannashieldct.com/blog/2026-is-closer-than-you-think-preparing-your-cannabis-business-for-the-20260212034043.html",
+              "type": "string"
+            },
+            {
+              "id": "858c7c48-1ea2-4af1-86a5-d407e78db707",
+              "name": "key",
+              "value": "/blog/2026-is-closer-than-you-think-preparing-your-cannabis-business-for-the-20260212034043.html",
+              "type": "string"
+            },
+            {
+              "id": "6ec9bbbe-2563-4bdd-9402-3abb18a3b5aa",
+              "name": "eventName",
+              "value": "manual.oneoff",
+              "type": "string"
+            },
+            {
+              "id": "87b5e07e-fd80-44e6-bbbf-701be21863ab",
+              "name": "bucket",
+              "value": "cannashieldct.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "28d6add5-a74e-40c4-9f28-13e70e363e2c",
+      "name": "Manual Post Payload (One-Off)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -64,
+        1424
+      ]
+    }
+  ],
+  "connections": {
+    "Workflow Config": {
+      "main": [
+        [
+          {
+            "node": "Parse Blog Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Blog Event": {
+      "main": [
+        [
+          {
+            "node": "Process Blog Event?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Article HTML": {
+      "main": [
+        [
+          {
+            "node": "Create articleText",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create articleText": {
+      "main": [
+        [
+          {
+            "node": "Merge Event + Article HTML",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Event + Article HTML": {
+      "main": [
+        [
+          {
+            "node": "Extract Post Assets + Caption",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Post Assets + Caption": {
+      "main": [
+        [
+          {
+            "node": "Check Recent Instagram Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Recent Instagram Posts": {
+      "main": [
+        [
+          {
+            "node": "Skip If Already Posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip If Already Posted": {
+      "main": [
+        [
+          {
+            "node": "Already Posted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Image (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Apply AI Image URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply AI Image URL": {
+      "main": [
+        [
+          {
+            "node": "Create IG Media Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Image (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create IG Media Container": {
+      "main": [
+        [
+          {
+            "node": "Init Poll Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Poll Context": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Status Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Status Check": {
+      "main": [
+        [
+          {
+            "node": "Get Container Status",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Poll Context + Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Container Status": {
+      "main": [
+        [
+          {
+            "node": "Merge Poll Context + Status",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Poll Context + Status": {
+      "main": [
+        [
+          {
+            "node": "Container Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Container Ready?": {
+      "main": [
+        [
+          {
+            "node": "Publish To Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Increment Poll Attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment Poll Attempt": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Status Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish To Instagram": {
+      "main": [
+        [
+          {
+            "node": "Publish Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Blog Event?": {
+      "main": [
+        [
+          {
+            "node": "Download Article HTML",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Event + Article HTML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Non-Blog Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Posted?": {
+      "main": [
+        [
+          {
+            "node": "Already Posted Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LLM creates IG Package",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM creates IG Package": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "LLM creates IG Package",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "LLM creates IG Package",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger - One-Off Blog Post": {
+      "main": [
+        [
+          {
+            "node": "Manual Post Payload (One-Off)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Post Payload (One-Off)": {
+      "main": [
+        [
+          {
+            "node": "Workflow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "59be0710daa6fa5d44c77899496bd0440bae003d288826a3b7213e0cea9cd430"
+  }
+}

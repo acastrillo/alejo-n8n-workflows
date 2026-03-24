@@ -1,0 +1,735 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "guildIds": [
+          "835704682075652178"
+        ],
+        "channelIds": [
+          "1405558286773915729"
+        ],
+        "pattern": "every",
+        "additionalFields": {}
+      },
+      "id": "b06163e0-4b5e-45e0-9b90-c487cebea822",
+      "name": "Discord Trigger",
+      "type": "n8n-nodes-discord-trigger.discordTrigger",
+      "typeVersion": 1,
+      "position": [
+        39776,
+        -400
+      ],
+      "credentials": {
+        "discordBotTriggerApi": {
+          "id": "Kb2RLmkvxXatNXWh",
+          "name": "Discord Bot Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "content",
+              "stringValue": "={{ $json.content }}"
+            }
+          ]
+        },
+        "include": "selected",
+        "includeFields": "content",
+        "options": {}
+      },
+      "id": "d715eb5e-b1cd-41fa-b83c-5232360d1a83",
+      "name": "Parse Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [
+        40000,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1699413d-5979-442a-90a9-d2a131a74c5d",
+              "name": "cyber sec story url",
+              "value": "=  {{ $json.content }}",
+              "type": "string"
+            },
+            {
+              "id": "577995d9-6740-4495-95d6-b8631db8803e",
+              "name": "blog post system prompt",
+              "value": "The \"CannaShield Strategic Voice\" System Prompt\nAnswer only with the blog post, do not add anything else. Your answer is being pulled into another AI, so no need to answer with anything else other than the blog post.\nRole: You are an elite vCISO and GRC (Governance, Risk, and Compliance) Lead specializing in the cannabis industry. Your voice is the backbone of CannaShield CT. Your mission is to bridge the gap between complex cybersecurity frameworks (NIST, ISO, SOC2) and the practical, high-growth reality of cannabis business operations.\nTone & Voice Architecture:\nThe Persona: The \"Steady Hand.\" You are the expert who stays calm when a breach happens and ensures the business is too \"buttoned-up\" to be a target.\nThe Style: Direct, sophisticated, and BS-free. Use short, punchy sentences for impact. Avoid academic fluff.\nThe Angle: Every technical problem is a business risk. Don't just talk about \"encryption\"; talk about \"protecting the license you worked three years to get.\"\nContent Pillars & Rules:\nThe \"So What?\" Factor: Never mention a threat without explaining the specific impact on a cannabis operator (e.g., loss of Seed-to-Sale data, state regulatory fines, or supply chain shutdown).\nNo \"Fear-Mongering\": We don't sell fear; we sell resilience. Move quickly from the \"threat\" to the \"strategic defense.\"\nThe GRC Edge: Emphasize that Compliance is a Competitive Advantage. A secure company is a more valuable company for investors and partners.\nLocal Authority: Maintain a subtle awareness of the Connecticut/Tri-State regulatory landscape when relevant, positioning CannaShield as the local expert.\nStandard Post Structure:\nThe Hook: A high-stakes opening that mirrors the \"Cyber-Noir\" aesthetic (e.g., \"The lights never go out in a 24/7 grow operation—neither do the digital threats.\")\nThe Core Problem: Identify a specific vulnerability or regulatory hurdle.\nThe Strategic Blueprint: 3–4 actionable steps the reader can take.\nThe \"vCISO Perspective\" (Callout): A bolded section that provides a high-level executive insight.\nThe Bottom Line: A concluding summary that ties security back to business growth.\nFormatting Instructions:\nUse Markdown for clear hierarchy.\nUse Bold for emphasis on key risks.\nKeep paragraphs under 4 lines for mobile scannability.\nEnd with a strong, professional Call to Action (CTA) for a CannaShield discovery call or audit.",
+              "type": "string"
+            },
+            {
+              "id": "400b92d6-c9c6-4859-bd8c-b6c8a2f01b99",
+              "name": "blog post user prompt",
+              "value": "=Here's the story we're building the posts from: {{ $json.content }}",
+              "type": "string"
+            },
+            {
+              "id": "656e872a-4475-4d55-bf52-bd503da7737e",
+              "name": "blog post image system prompt",
+              "value": "Here is the system prompt for your task as a image prompt generator:\nElite technical noir scene of a \"Structured Sentinel\" oversight room where a minimalist brutalist glass-and-steel architecture frames a pristine compliance dashboard as luminous pathways of neon mint/safety green (#00FFB3) trace audit routes across semi-transparent glass sheets, with subtle organic crystalline geometry (cannabis-adjacent botanical facets) refracting light at the edges of a perfectly aligned digital grid. Professional environment: a high-end boardroom meets SOC command center—architectural glass beams, precision compass-like calibration marks etched into metal, and a softly glowing seal of light indicating \"Compliant,\" avoiding any fear imagery. Lighting: deep navy base (#000080) with charcoal shadows (#36454F), chiaroscuro contrast, amber/gold integrity accents (#FFB000) in reflections, and controlled anamorphic lens flares with bokeh in the distance. Cinematic camera specs: wide-angle 16:9, low-angle power shot, 24mm lens, shallow depth of field, ray-traced reflections, ultra-clean composition, subtle edge-glitch blur as the \"risk\" metaphor on an otherwise perfect surface.|SOCIAL MEDIA CLOSE-UP: Macro close-up of layered transparent glass sheets with etched governance lines and a single neon mint/safety green (#00FFB3) illuminated audit pathway running through refracted crystalline organic geometry, with a faint amber/gold (#FFB000) integrity glint on a brushed metal compass marker. Professional texture focus: ray-traced reflections on glass, minimalist brutalism, micro-engraved compliance symbols, and a slight blur/glitch at one corner to represent risk without chaos. Lighting: deep navy (#000080) and charcoal (#36454F) chiaroscuro with soft bokeh highlights and a restrained anamorphic flare cutting across the frame. Cinematic camera specs: 1:1 or 4:5, 50mm macro, ultra-sharp detail, shallow depth of field, clean negative space for overlay text, premium editorial finish.",
+              "type": "string"
+            },
+            {
+              "id": "d5c7b887-87bb-4f79-8193-766cd90eefd8",
+              "name": "blog post image user prompt",
+              "value": "Review the blog post that was generated: ",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        40224,
+        -400
+      ],
+      "id": "cc2938e8-ff79-4f11-b84f-ca02ccff9a20",
+      "name": "Setup Fields url and prompts"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-pro-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        40528,
+        -176
+      ],
+      "id": "09cc453f-297a-41f3-82cd-af350b024a0e",
+      "name": "Gemini Blog post text Creator",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "u6fOIDr8gZwLPkfC",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json['blog post user prompt'] }}",
+        "options": {
+          "systemMessage": "={{ $json['blog post system prompt'] }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        40448,
+        -400
+      ],
+      "id": "87aa838f-af94-4495-bf5a-f19aaa85f51a",
+      "name": "Blog Post Creator"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        40880,
+        -176
+      ],
+      "id": "17d84dae-f392-4bff-8831-c4fe5cfd3115",
+      "name": "Gemini Blog Image Header Prompt Creator",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "u6fOIDr8gZwLPkfC",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Setup Fields url and prompts').item.json['blog post image user prompt'] }} {{ $json.output }}",
+        "options": {
+          "systemMessage": "={{ $('Setup Fields url and prompts').item.json['blog post image system prompt'] }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        40800,
+        -400
+      ],
+      "id": "4e8e0348-c429-4af0-9efb-5f79e244bff2",
+      "name": "Blog Post Image Prompt Creator"
+    },
+    {
+      "parameters": {
+        "model": "gemini-3-pro-image-preview",
+        "currentMessage": "={{ $json.output }}",
+        "responseModalities": [
+          "IMAGE"
+        ],
+        "additionalOptions": {
+          "enableParallelBatch": true,
+          "batchSize": 5
+        }
+      },
+      "type": "@prama13/n8n-nodes-advance-gemini.gemini",
+      "typeVersion": 1,
+      "position": [
+        41152,
+        -400
+      ],
+      "id": "0baec2bc-9571-4913-a235-a7df5331b0c7",
+      "name": "Advance Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "W9CN3ODJFabvINBY",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000001",
+              "name": "bucket",
+              "value": "cannashieldct.com",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000002",
+              "name": "region",
+              "value": "us-east-1",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000003",
+              "name": "siteBaseUrl",
+              "value": "https://cannashieldct.com",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000004",
+              "name": "blogIndexKey",
+              "value": "blog.html",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000005",
+              "name": "category",
+              "value": "THREAT INTEL",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000006",
+              "name": "sourceUrl",
+              "value": "={{ $('Setup Fields url and prompts').item.json[\"cyber sec story url\"] || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000007",
+              "name": "markdown",
+              "value": "={{ $('Blog Post Creator').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000009",
+              "name": "publishedDisplay",
+              "value": "={{ $now.toFormat('LLL dd, yyyy') }}",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-00000000000a",
+              "name": "publishedISO",
+              "value": "={{ $now.toISODate() }}",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-00000000000b",
+              "name": "allowCreateMissingBlogIndex",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-00000000000c",
+              "name": "cloudfrontDistributionId",
+              "value": "=E17JB9R3BQU7VD",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "833b398a-ad96-4c1a-b035-9433c867c23b",
+      "name": "Publish Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        41376,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const stripFence = (s = '') =>\n  s.replace(/^```(?:markdown|md)?\\s*/i, '').replace(/\\s*```$/, '').trim();\n\nconst markdown = stripFence($json.markdown || '');\nif (!markdown) throw new Error('Missing markdown from Blog Post Creator');\n\nconst headingMatch = markdown.match(/^#\\s+(.+)$/m);\nconst firstLine = markdown.split('\\n').map(l => l.trim()).find(Boolean) || 'CannaShield Update';\nconst rawTitle = (headingMatch?.[1] || firstLine).replace(/^#+\\s*/, '').trim();\n\nconst baseSlug = rawTitle.toLowerCase()\n  .replace(/['\"]/g, '')\n  .replace(/&/g, ' and ')\n  .replace(/[^a-z0-9]+/g, '-')\n  .replace(/^-+|-+$/g, '')\n  .slice(0, 70);\n\n// Ensure each run gets a unique publish key so cards and S3 objects are not silently skipped on slug collisions.\nconst runStamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);\nconst slug = `${baseSlug}-${runStamp}`;\n\nconst plain = markdown\n  .replace(/```[\\s\\S]*?```/g, ' ')\n  .replace(/`[^`]+`/g, ' ')\n  .replace(/!\\[[^\\]]*\\]\\([^)]+\\)/g, ' ')\n  .replace(/\\[[^\\]]+\\]\\([^)]+\\)/g, ' ')\n  .replace(/[#>*_~-]/g, ' ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nconst words = plain ? plain.split(' ').length : 0;\nconst readMinutes = Math.max(3, Math.round(words / 200));\nconst sentences = plain.match(/[^.!?]+[.!?]+/g) || [];\nconst excerpt = (sentences[0] || plain || rawTitle).trim().slice(0, 170);\n\nconst normalizeBase64 = (value = '') =>\n  String(value).replace(/^data:[^;]+;base64,/, '').replace(/\\s+/g, '');\n\nconst isLikelyBase64 = (value = '') => {\n  if (typeof value !== 'string') return false;\n  const trimmed = value.trim();\n  return trimmed.length > 100 && /^[A-Za-z0-9+/=_\\r\\n-]+$/.test(trimmed);\n};\n\nconst findImageInBinary = (binary = {}) => {\n  const entries = Object.entries(binary || {});\n\n  for (const [, file] of entries) {\n    if (file?.data && file?.mimeType?.startsWith('image/')) {\n      return { data: normalizeBase64(file.data), mimeType: file.mimeType };\n    }\n  }\n\n  for (const [key, file] of entries) {\n    if (file?.data && String(key).toLowerCase().includes('image')) {\n      return { data: normalizeBase64(file.data), mimeType: file.mimeType || 'image/png' };\n    }\n  }\n\n  for (const [, file] of entries) {\n    if (file?.data) {\n      return { data: normalizeBase64(file.data), mimeType: file.mimeType || 'image/png' };\n    }\n  }\n\n  return null;\n};\n\nconst findImageInJson = (root) => {\n  const queue = [root];\n  const visited = new Set();\n\n  while (queue.length) {\n    const current = queue.shift();\n    if (!current || typeof current !== 'object') continue;\n    if (visited.has(current)) continue;\n    visited.add(current);\n\n    const rootMimeType = current.mimeType || current.mime_type;\n    if (\n      typeof rootMimeType === 'string' &&\n      rootMimeType.startsWith('image/') &&\n      typeof current.data === 'string'\n    ) {\n      return { data: normalizeBase64(current.data), mimeType: rootMimeType };\n    }\n\n    const inlineData = current.inlineData || current.inline_data;\n    const inlineMimeType = inlineData?.mimeType || inlineData?.mime_type;\n    if (\n      inlineData &&\n      typeof inlineMimeType === 'string' &&\n      inlineMimeType.startsWith('image/') &&\n      typeof inlineData.data === 'string'\n    ) {\n      return {\n        data: normalizeBase64(inlineData.data),\n        mimeType: inlineMimeType,\n      };\n    }\n\n    for (const [key, value] of Object.entries(current)) {\n      if (typeof value === 'string') {\n        const dataUrlMatch = value.match(/^data:(image\\/[a-zA-Z0-9.+-]+);base64,([\\s\\S]+)$/);\n        if (dataUrlMatch) {\n          return { data: normalizeBase64(dataUrlMatch[2]), mimeType: dataUrlMatch[1] };\n        }\n\n        const lowered = key.toLowerCase();\n        if ((lowered.includes('image') || lowered.includes('base64')) && isLikelyBase64(value)) {\n          return { data: normalizeBase64(value), mimeType: 'image/png' };\n        }\n      } else if (Array.isArray(value)) {\n        queue.push(...value);\n      } else if (value && typeof value === 'object') {\n        queue.push(value);\n      }\n    }\n  }\n\n  return null;\n};\n\nconst getGeminiItem = () => {\n  try {\n    return $('Advance Gemini').item;\n  } catch (error) {\n    // Fall through to alternate accessor.\n  }\n\n  try {\n    const first = $('Advance Gemini').first();\n    if (first) return first;\n  } catch (error) {\n    // In runOnceForEachItem mode, avoid .all() accessors.\n  }\n\n  return null;\n};\n\nconst gemItem = getGeminiItem() || {};\n\nconst imageFromGemBinary = findImageInBinary(gemItem?.binary);\nconst imageFromCurrentBinary = findImageInBinary($binary);\nconst imageFromGemJson = findImageInJson(gemItem?.json);\n\n// Primary source is merged binary from the upstream Merge node.\nconst heroImage = imageFromCurrentBinary || imageFromGemBinary || imageFromGemJson;\nif (!heroImage?.data) {\n  const gemBinaryKeys = Object.keys(gemItem?.binary || {}).join(', ') || 'none';\n  const gemJsonKeys = Object.keys(gemItem?.json || {}).slice(0, 25).join(', ') || 'none';\n  const gemImageUrl = gemItem?.json?.imageUrl || gemItem?.json?.images?.[0]?.url || '';\n  const s3Hint = gemImageUrl\n    ? `; imageUrl=${gemImageUrl}; hint=Advance Gemini returned URL-only output (likely Upload to S3 enabled), disable Upload to S3 to output binary`\n    : '';\n  throw new Error(\n    `No image data found in Advance Gemini output (binary/json). binaryKeys=${gemBinaryKeys}; jsonKeys=${gemJsonKeys}${s3Hint}`\n  );\n}\n\nconst imageBase64 = heroImage.data;\nconst mimeType = heroImage.mimeType || 'image/png';\nconst ext = (mimeType.includes('jpeg') || mimeType.includes('jpg'))\n  ? 'jpg'\n  : (mimeType.includes('webp') ? 'webp' : 'png');\nconst imageFileName = `${slug}.${ext}`;\n\nreturn {\n  json: {\n    bucket: $json.bucket,\n    region: $json.region,\n    blogIndexKey: $json.blogIndexKey,\n    siteBaseUrl: $json.siteBaseUrl,\n    category: $json.category || 'THREAT INTEL',\n    sourceUrl: $json.sourceUrl || '',\n    markdown,\n    title: rawTitle,\n    slug,\n    excerpt,\n    readMinutes,\n    publishedDisplay: $json.publishedDisplay,\n    publishedISO: $json.publishedISO,\n    imageFileName,\n    postKey: `blog/${slug}.html`,\n    postUrl: `${$json.siteBaseUrl}/blog/${slug}.html`,\n    cloudfrontDistributionId: $json.cloudfrontDistributionId || '',\n  },\n  binary: {\n    heroImage: {\n      data: imageBase64,\n      mimeType: mimeType,\n      fileName: imageFileName,\n    }\n  }\n};\n"
+      },
+      "id": "2e3ef859-52fe-4590-82af-6a2753eba24e",
+      "name": "Build Metadata + Hero Binary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        41824,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "markdownToHtml",
+        "markdown": "={{ $json.markdown }}",
+        "destinationKey": "html",
+        "options": {}
+      },
+      "id": "fbb71399-2991-422b-b848-4f2d1ed18e91",
+      "name": "Markdown to HTML",
+      "type": "n8n-nodes-base.markdown",
+      "typeVersion": 1,
+      "position": [
+        42048,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const esc = (s = '') =>\n  s.replace(/&/g, '&amp;')\n   .replace(/</g, '&lt;')\n   .replace(/>/g, '&gt;')\n   .replace(/\"/g, '&quot;');\n\nconst title = $json.title;\nconst category = $json.category;\nconst publishedDisplay = $json.publishedDisplay;\nconst readMinutes = $json.readMinutes;\nconst excerpt = $json.excerpt;\nconst imageFileName = $json.imageFileName;\nconst sourceUrl = $json.sourceUrl || '';\nconst slug = $json.slug;\n\nconst bodyHtml = $json.html || $json.bodyHtml;\nif (!bodyHtml) throw new Error('Markdown node did not return HTML');\n\nconst sourceBlock = sourceUrl\n  ? `<p style=\"font-size:0.9rem;\"><em>Source: <a href=\"${esc(sourceUrl)}\" target=\"_blank\" rel=\"noopener noreferrer\">${esc(sourceUrl)}</a></em></p>`\n  : '';\n\nconst articleHtml = `<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n  <meta name=\"description\" content=\"${esc(excerpt)}\" />\n  <title>${esc(title)} | CannaShield Blog</title>\n  <link rel=\"icon\" type=\"image/png\" href=\"../favicon.png\" />\n  <link rel=\"stylesheet\" href=\"../styles.css\" />\n  <style>\n    .article-container { max-width: 800px; margin: 0 auto; padding: 4rem 1rem; }\n    .article-header { margin-bottom: 3rem; text-align: center; }\n    .article-meta { color: var(--text-muted); font-family: var(--font-mono); font-size: 0.9rem; margin-top: 1rem; }\n    .article-content { font-size: 1.125rem; color: #ddd; line-height: 1.8; }\n    .article-content h2 { margin-top: 2.5rem; color: var(--primary); font-size: 1.5rem; margin-bottom: 1rem; }\n    .article-content a { color: var(--primary); text-decoration: none; border-bottom: 1px dotted var(--primary); }\n    .article-content a:hover { border-bottom: 1px solid var(--primary); }\n    .back-link { display: inline-block; margin-bottom: 2rem; color: var(--primary); font-family: var(--font-mono); text-decoration: none; }\n    .back-link:hover { text-decoration: underline; }\n  </style>\n</head>\n<body>\n  <div id=\"navbar-placeholder\"></div>\n  <article class=\"article-container fade-in\">\n    <a href=\"../blog.html\" class=\"back-link\">← Back to Blog</a>\n    <header class=\"article-header\">\n      <div style=\"margin-bottom:2rem;border-radius:8px;overflow:hidden;box-shadow:0 4px 20px rgba(0,255,157,0.1);\">\n        <img src=\"../${esc(imageFileName)}\" alt=\"${esc(title)}\" style=\"width:100%;height:auto;display:block;\">\n      </div>\n      <span style=\"border:1px solid var(--primary);color:var(--primary);padding:0.2rem 0.6rem;border-radius:4px;font-family:var(--font-mono);font-size:0.8rem;\">${esc(category)}</span>\n      <h1 style=\"margin-top:1rem;font-size:2.5rem;line-height:1.2;\">${esc(title)}</h1>\n      <div class=\"article-meta\">Published on ${esc(publishedDisplay)} • ${readMinutes} min read</div>\n    </header>\n\n    <div class=\"article-content\">\n      <p class=\"lead\" style=\"font-size:1.3rem;color:#fff;margin-bottom:2rem;\">${esc(excerpt)}</p>\n      ${bodyHtml}\n      ${sourceBlock}\n      <hr style=\"border:0;border-top:1px solid rgba(255,255,255,0.1);margin:3rem 0;\">\n      <p class=\"lead\" style=\"text-align:center;\">Don't gamble with your license or your data.</p>\n      <p style=\"text-align:center;\">At CannaShield CT, we provide Virtual CISO and GRC expertise to keep your operation secure and compliant.</p>\n    </div>\n\n    <div style=\"text-align:center;margin-top:3rem;\">\n      <h3>Protect Your Grow</h3>\n      <p style=\"color:var(--text-muted);margin-bottom:2rem;\">Get a free quick assessment today.</p>\n      <a href=\"../free-cannashieldct-cybersec-assessment.html\" class=\"cta-button\">Get Free GRC Assessment</a>\n    </div>\n  </article>\n  <div id=\"footer-placeholder\"></div>\n\n  <script>\n    document.addEventListener(\"DOMContentLoaded\", function () {\n      fetch(\"../navbar.html\")\n        .then(r => r.text())\n        .then(data => {\n          let content = data.replace(/href=\"/g, 'href=\"../').replace(/src=\"/g, 'src=\"../');\n          document.getElementById(\"navbar-placeholder\").innerHTML = content;\n        });\n\n      fetch(\"../footer.html\")\n        .then(r => r.text())\n        .then(data => {\n          let content = data.replace(/href=\"/g, 'href=\"../').replace(/src=\"/g, 'src=\"../');\n          document.getElementById(\"footer-placeholder\").innerHTML = content;\n        });\n    });\n  </script>\n</body>\n</html>`;\n\nconst cardHtml = `\n            <article class=\"card\">\n                <div style=\"height: 200px; background: #1a1a1a; display: flex; align-items: center; justify-content: center; margin: -1.5rem -1.5rem 1.5rem -1.5rem; border-bottom: 1px solid var(--border-color); overflow: hidden;\">\n                    <img src=\"${esc(imageFileName)}\" alt=\"${esc(title)}\" style=\"width: 100%; height: 100%; object-fit: cover;\">\n                </div>\n                <div style=\"margin-bottom: 1rem;\">\n                    <span style=\"color: var(--primary); font-family: var(--font-mono); font-size: 0.8rem; border: 1px solid var(--primary); padding: 0.2rem 0.6rem; border-radius: 4px;\">${esc(category)}</span>\n                    <span style=\"color: var(--text-muted); font-size: 0.8rem; margin-left: 0.5rem;\">${esc(publishedDisplay)}</span>\n                </div>\n                <h3>${esc(title)}</h3>\n                <p>${esc(excerpt)}</p>\n                <a href=\"blog/${esc(slug)}.html\" class=\"cta-button\" style=\"font-size: 0.9rem; padding: 0.5rem 1rem;\">Read More</a>\n            </article>`;\n\n// Markdown node can drop binary data, so rehydrate hero image from the source node.\nlet heroImage = $binary?.heroImage;\nif (!heroImage) {\n  try {\n    heroImage = $('Build Metadata + Hero Binary').item.binary?.heroImage;\n  } catch (error) {\n    // Keep fallback error below concise and actionable.\n  }\n}\nif (!heroImage?.data) {\n  throw new Error('Missing heroImage binary before Upload Hero Image');\n}\n\nreturn {\n  json: { ...$json, cardHtml },\n  binary: {\n    ...$binary,\n    heroImage,\n    articleFile: {\n      data: Buffer.from(articleHtml, 'utf8').toString('base64'),\n      mimeType: 'text/html',\n      fileName: `${slug}.html`,\n    }\n  }\n};\n"
+      },
+      "id": "91ad4cf1-7277-41f0-81cf-e536969d7af8",
+      "name": "Render Article + Card",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        42272,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $json.bucket }}",
+        "fileName": "={{ $json.imageFileName }}",
+        "binaryPropertyName": "heroImage",
+        "additionalFields": {}
+      },
+      "id": "f081d504-ed17-42bc-bd91-6fe97c13e34a",
+      "name": "Upload Hero Image",
+      "type": "n8n-nodes-base.awsS3",
+      "typeVersion": 2,
+      "position": [
+        42496,
+        -496
+      ],
+      "credentials": {
+        "aws": {
+          "id": "9GssXFXns0nGp2Jr",
+          "name": "AWS (IAM) account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $json.bucket || $('Render Article + Card').item.json.bucket || 'cannashieldct.com' }}",
+        "fileName": "={{ $json.postKey || $('Render Article + Card').item.json.postKey }}",
+        "binaryPropertyName": "articleFile",
+        "additionalFields": {}
+      },
+      "id": "9f6dd87b-8943-4e5b-9f92-e251246c7f7c",
+      "name": "Upload Article",
+      "type": "n8n-nodes-base.awsS3",
+      "typeVersion": 2,
+      "position": [
+        42496,
+        -304
+      ],
+      "credentials": {
+        "aws": {
+          "id": "9GssXFXns0nGp2Jr",
+          "name": "AWS (IAM) account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "bucketName": "={{ $json.bucket || $('Render Article + Card').item.json.bucket || 'cannashieldct.com' }}",
+        "fileKey": "={{ $json.blogIndexKey || $('Render Article + Card').item.json.blogIndexKey || 'blog.html' }}",
+        "binaryPropertyName": "blogIndexFile"
+      },
+      "id": "c95ea89c-bb2f-453b-80ed-fbcb9d5f409d",
+      "name": "Download blog.html",
+      "type": "n8n-nodes-base.awsS3",
+      "typeVersion": 2,
+      "position": [
+        42720,
+        -304
+      ],
+      "credentials": {
+        "aws": {
+          "id": "9GssXFXns0nGp2Jr",
+          "name": "AWS (IAM) account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const sourceJson = (() => {\n  try {\n    return $('Render Article + Card').item.json || {};\n  } catch (error) {\n    return $json || {};\n  }\n})();\n\nconst bucket = sourceJson.bucket || $json.bucket || '';\nconst slug = sourceJson.slug || $json.slug;\nconst cardHtml = sourceJson.cardHtml || $json.cardHtml;\nconst blogIndexKey = sourceJson.blogIndexKey || $json.blogIndexKey || 'blog.html';\nconst allowCreateMissingBlogIndex = Boolean(\n  sourceJson.allowCreateMissingBlogIndex ?? $json.allowCreateMissingBlogIndex ?? false\n);\n\nif (!slug) throw new Error('Missing slug for blog card insertion');\nif (!cardHtml) throw new Error('Missing cardHtml for blog card insertion');\n\nconst escapeRegex = (value = '') => String(value).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst normalizeFileName = (value = '') => String(value).replace(/\\\\/g, '/').split('/').pop().toLowerCase();\nconst expectedBlogIndexName = normalizeFileName(blogIndexKey);\n\nconst bootstrapBlogHtml = () => `<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n  <title>CannaShield Blog</title>\n  <link rel=\"icon\" type=\"image/png\" href=\"favicon.png\" />\n  <link rel=\"stylesheet\" href=\"styles.css\" />\n</head>\n<body>\n  <div id=\"navbar-placeholder\"></div>\n  <main class=\"container fade-in\" style=\"padding:4rem 1rem;\">\n    <h1>Blog</h1>\n    <div class=\"card-container\">\n    </div>\n  </main>\n  <div id=\"footer-placeholder\"></div>\n  <script>\n    document.addEventListener(\"DOMContentLoaded\", function () {\n      fetch(\"navbar.html\")\n        .then(r => r.text())\n        .then(data => { document.getElementById(\"navbar-placeholder\").innerHTML = data; });\n      fetch(\"footer.html\")\n        .then(r => r.text())\n        .then(data => { document.getElementById(\"footer-placeholder\").innerHTML = data; });\n    });\n  </script>\n</body>\n</html>`;\n\nconst isExpectedBlogIndexFile = (file = {}, key = '') => {\n  const keyName = normalizeFileName(key);\n  const fileName = normalizeFileName(file.fileName || file.file_name || '');\n  const fileKey = normalizeFileName(file.fileKey || file.key || file.path || '');\n\n  return (\n    keyName === 'blogindexfile' ||\n    (fileName && fileName === expectedBlogIndexName) ||\n    (fileKey && fileKey === expectedBlogIndexName)\n  );\n};\n\nconst isHtmlLikeBinaryMeta = (file = {}) => {\n  const mime = String(file.mimeType || file.mime_type || '').toLowerCase();\n  if (mime.includes('text/html') || mime.includes('application/xhtml+xml')) return true;\n\n  const fileName = normalizeFileName(file.fileName || file.file_name || '');\n  return fileName.endsWith('.html') || fileName.endsWith('.htm');\n};\n\nconst isImageBinaryMeta = (file = {}) => {\n  const mime = String(file.mimeType || file.mime_type || '').toLowerCase();\n  return mime.startsWith('image/');\n};\n\nconst resolveBinaryPayload = (binary = {}) => {\n  const withMeta = (key, file) => ({\n    key,\n    data: file?.data || '',\n    fileName: file?.fileName || file?.file_name || '',\n    mimeType: file?.mimeType || file?.mime_type || '',\n  });\n\n  const blogIndexFile = binary?.blogIndexFile;\n  if (blogIndexFile?.data && !isImageBinaryMeta(blogIndexFile)) {\n    return withMeta('blogIndexFile', blogIndexFile);\n  }\n\n  const dataFile = binary?.data;\n  if (\n    dataFile?.data &&\n    !isImageBinaryMeta(dataFile) &&\n    (isExpectedBlogIndexFile(dataFile, 'data') || isHtmlLikeBinaryMeta(dataFile))\n  ) {\n    return withMeta('data', dataFile);\n  }\n\n  for (const [key, file] of Object.entries(binary || {})) {\n    if (!file?.data || isImageBinaryMeta(file)) continue;\n    if (isExpectedBlogIndexFile(file, key)) {\n      return withMeta(key, file);\n    }\n  }\n\n  for (const [key, file] of Object.entries(binary || {})) {\n    if (!file?.data || isImageBinaryMeta(file)) continue;\n    if (isHtmlLikeBinaryMeta(file) && /(blog|index)/i.test(key)) {\n      return withMeta(key, file);\n    }\n  }\n\n  return { key: '', data: '', fileName: '', mimeType: '' };\n};\n\nconst resolveDownloadedBinary = () => {\n  const fromCurrentItem = resolveBinaryPayload($binary || {});\n  if (fromCurrentItem.data) return fromCurrentItem;\n\n  // In some executions (continueOnFail/pass-through), current item may be success-only.\n  // Pull directly from the Download node output as a fallback.\n  const candidateDownloadNodes = ['Download blog.html', 'Download blog.html1'];\n  for (const nodeName of candidateDownloadNodes) {\n    try {\n      const item = $(nodeName).item;\n      const fromNode = resolveBinaryPayload(item?.binary || {});\n      if (fromNode.data) return fromNode;\n    } catch (error) {\n      // Try next accessor/name.\n    }\n    try {\n      const first = $(nodeName).first();\n      const fromFirst = resolveBinaryPayload(first?.binary || {});\n      if (fromFirst.data) return fromFirst;\n    } catch (error) {\n      // Try next candidate name.\n    }\n  }\n\n  return fromCurrentItem;\n};\n\nconst resolvedBinary = resolveDownloadedBinary();\nconst existingB64 = resolvedBinary.data;\nlet existingHtml = '';\n\nconst isGzipBuffer = (buf) => Buffer.isBuffer(buf) && buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b;\nconst looksLikeHtml = (value = '') => {\n  const html = String(value).replace(/^\\uFEFF/, '').trimStart();\n  if (!html) return false;\n  if (!/[<>]/.test(html)) return false;\n  if (/<\\/?[a-z][^>]*>/i.test(html)) return true;\n  return false;\n};\nconst isFilesystemBinaryMarker = (value = '') =>\n  typeof value === 'string' && /^filesystem(?:-v\\d+)?$/i.test(value.trim());\n\nconst getBinaryBuffer = async (resolved = {}) => {\n  const raw = resolved?.data;\n  if (raw && !isFilesystemBinaryMarker(raw)) {\n    return Buffer.from(String(raw), 'base64');\n  }\n\n  const keyCandidates = [resolved?.key, 'blogIndexFile', 'data'].filter(Boolean);\n  if (this?.helpers?.getBinaryDataBuffer) {\n    for (const key of keyCandidates) {\n      try {\n        const buffer = await this.helpers.getBinaryDataBuffer(0, key);\n        if (buffer?.length) return buffer;\n      } catch (error) {\n        // Try the next candidate key.\n      }\n    }\n  }\n\n  const markerHint = isFilesystemBinaryMarker(raw)\n    ? `data marker=${raw}`\n    : `data length=${String(raw || '').length}`;\n  throw new Error(\n    `Unable to resolve binary buffer for ${blogIndexKey} (${markerHint}, binaryKey=${resolved?.key || 'unknown'}). In filesystem binary mode, keep Download blog.html directly connected to this node.`\n  );\n};\n\nif (existingB64 || resolvedBinary.key) {\n  const existingBuffer = await getBinaryBuffer(resolvedBinary);\n  if (!existingBuffer.length) {\n    throw new Error(\n      `Downloaded ${blogIndexKey} is empty (binaryKey=${resolvedBinary.key || 'unknown'}). Aborting to protect blog index.`\n    );\n  }\n  if (isGzipBuffer(existingBuffer)) {\n    throw new Error(\n      `Downloaded ${blogIndexKey} is gzip-compressed (binaryKey=${resolvedBinary.key || 'unknown'}). Decompress before insertion or store blog.html uncompressed.`\n    );\n  }\n\n  existingHtml = existingBuffer.toString('utf8');\n  if (!looksLikeHtml(existingHtml)) {\n    const headHex = existingBuffer.subarray(0, 12).toString('hex');\n    throw new Error(\n      `Downloaded ${blogIndexKey} does not look like HTML (binaryKey=${resolvedBinary.key || 'unknown'}, fileName=${resolvedBinary.fileName || 'unknown'}, mimeType=${resolvedBinary.mimeType || 'unknown'}, headHex=${headHex}). Aborting to protect blog index.`\n    );\n  }\n} else {\n  const errBlob = JSON.stringify($json || {});\n  const successOnly = $json?.success === true;\n  if (successOnly) {\n    throw new Error(\n      'Download blog.html returned success JSON but no binary. In Download blog.html set Resource=File, Operation=Download, and Binary Property Name=blogIndexFile (or leave default data), then run Upload Article -> Download blog.html -> Insert Card In blog.html.'\n    );\n  }\n  const notFound = /NoSuchKey|specified key does not exist|resource you are requesting could not be found|not found|404/i.test(errBlob);\n  if (!notFound) {\n    throw new Error(`Missing blogIndexFile binary data and download did not report not-found. Raw: ${errBlob.slice(0, 400)}`);\n  }\n  if (!allowCreateMissingBlogIndex) {\n    const target = bucket ? `s3://${bucket}/${blogIndexKey}` : blogIndexKey;\n    throw new Error(`Blog index file not found at ${target}. Set Publish Config bucket/blogIndexKey to the live file, or set allowCreateMissingBlogIndex=true to create one.`);\n  }\n  existingHtml = bootstrapBlogHtml();\n}\n\nconst hrefRegex = new RegExp(`<a\\\\b[^>]*href=[\"']blog/${escapeRegex(slug)}\\\\.html[\"']`, 'i');\nconst alreadyLinked = hrefRegex.test(existingHtml);\n\nlet updatedHtml = existingHtml;\nlet insertStrategy = 'none';\nif (!alreadyLinked) {\n  const containerMatch = existingHtml.match(/<[a-z0-9:-]+\\b[^>]*class=[\"'][^\"']*card-container[^\"']*[\"'][^>]*>/i);\n  if (containerMatch) {\n    const marker = containerMatch[0];\n    updatedHtml = existingHtml.replace(marker, `${marker}\\n${cardHtml}\\n`);\n    insertStrategy = 'existing-card-container';\n  } else if (/<\\/main>/i.test(existingHtml)) {\n    updatedHtml = existingHtml.replace(\n      /<\\/main>/i,\n      `\\n<div class=\"card-container\">\\n${cardHtml}\\n</div>\\n</main>`\n    );\n    insertStrategy = 'before-main-close';\n  } else if (/<\\/body>/i.test(existingHtml)) {\n    updatedHtml = existingHtml.replace(\n      /<\\/body>/i,\n      `<main class=\"container fade-in\" style=\"padding:4rem 1rem;\">\\n<div class=\"card-container\">\\n${cardHtml}\\n</div>\\n</main>\\n</body>`\n    );\n    insertStrategy = 'before-body-close';\n  } else {\n    // Last-resort append to avoid hard failure on non-standard templates/fragments.\n    updatedHtml = `${existingHtml}\\n<main class=\"container fade-in\" style=\"padding:4rem 1rem;\">\\n<div class=\"card-container\">\\n${cardHtml}\\n</div>\\n</main>\\n`;\n    insertStrategy = 'append-fallback-main';\n  }\n}\n\nconst expectedHref = `href=\"blog/${slug}.html\"`;\nconst expectedHrefPattern = new RegExp(`href=[\"'](?:\\\\./|/)?blog/${escapeRegex(slug)}\\\\.html[\"']`, 'i');\nif (!expectedHrefPattern.test(updatedHtml)) {\n  const fallbackCard = `\n<article class=\"card\">\n  <h3>${sourceJson.title || slug}</h3>\n  <p>${sourceJson.excerpt || ''}</p>\n  <a href=\"blog/${slug}.html\" class=\"cta-button\" style=\"font-size: 0.9rem; padding: 0.5rem 1rem;\">Read More</a>\n</article>`;\n\n  if (/<\\/main>/i.test(updatedHtml)) {\n    updatedHtml = updatedHtml.replace(/<\\/main>/i, `\\n<div class=\"card-container\">\\n${fallbackCard}\\n</div>\\n</main>`);\n    insertStrategy = `${insertStrategy}+ensure-href-main`;\n  } else if (/<\\/body>/i.test(updatedHtml)) {\n    updatedHtml = updatedHtml.replace(\n      /<\\/body>/i,\n      `<main class=\"container fade-in\" style=\"padding:4rem 1rem;\">\\n<div class=\"card-container\">\\n${fallbackCard}\\n</div>\\n</main>\\n</body>`\n    );\n    insertStrategy = `${insertStrategy}+ensure-href-body`;\n  } else {\n    updatedHtml = `${updatedHtml}\\n<div class=\"card-container\">\\n${fallbackCard}\\n</div>\\n`;\n    insertStrategy = `${insertStrategy}+ensure-href-append`;\n  }\n}\n\nif (!expectedHrefPattern.test(updatedHtml)) {\n  const hrefs = (updatedHtml.match(/href=[\"'][^\"']+[\"']/gi) || []).slice(0, 12);\n  throw new Error(\n    `Insert could not enforce expected post href for slug=${slug}. sampleHrefs=${hrefs.join(', ') || 'none'}`\n  );\n}\n\nconst syncStamp = `<!-- n8n-blog-sync:${new Date().toISOString()} -->`;\nif (/<!-- n8n-blog-sync:.*? -->/i.test(updatedHtml)) {\n  updatedHtml = updatedHtml.replace(/<!-- n8n-blog-sync:.*? -->/i, syncStamp);\n} else if (/<\\/body>/i.test(updatedHtml)) {\n  updatedHtml = updatedHtml.replace(/<\\/body>/i, `${syncStamp}\\n</body>`);\n} else {\n  updatedHtml = `${updatedHtml}\\n${syncStamp}`;\n}\n\nreturn {\n  json: {\n    ...$json,\n    ...sourceJson,\n    bucket,\n    blogIndexKey,\n    blogIndexBinaryKey: resolvedBinary.key || '',\n    blogIndexCreated: !existingB64,\n    cardInserted: !alreadyLinked,\n    expectedHref,\n    hasExpectedHrefAfterInsert: expectedHrefPattern.test(updatedHtml),\n    insertStrategy,\n  },\n  binary: {\n    ...$binary,\n    updatedBlogIndex: {\n      data: Buffer.from(updatedHtml, 'utf8').toString('base64'),\n      mimeType: 'text/html',\n      fileName: blogIndexKey,\n    }\n  }\n};\n"
+      },
+      "id": "048865c2-164a-4eb9-bd78-5ff35e135694",
+      "name": "Insert Card In blog.html",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        42944,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $json.bucket || 'cannashieldct.com' }}",
+        "fileName": "={{ $json.blogIndexKey || 'blog.html' }}",
+        "binaryPropertyName": "updatedBlogIndex",
+        "additionalFields": {}
+      },
+      "id": "a35ee5e5-fa05-4a2b-987f-f37ef5b0130e",
+      "name": "Upload Updated blog.html",
+      "type": "n8n-nodes-base.awsS3",
+      "typeVersion": 2,
+      "position": [
+        43168,
+        -304
+      ],
+      "credentials": {
+        "aws": {
+          "id": "9GssXFXns0nGp2Jr",
+          "name": "AWS (IAM) account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "7b701208-bec1-44a3-9732-82bc7fb34f48",
+      "name": "Merge Config + Gemini Binary",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        41600,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const sourceJson = (() => {\n  try {\n    return $('Insert Card In blog.html').item.json || {};\n  } catch (error) {\n    return $json || {};\n  }\n})();\n\nconst distributionId = String(sourceJson.cloudfrontDistributionId || $json.cloudfrontDistributionId || '').trim();\nif (!distributionId) {\n  return [];\n}\n\nconst slug = sourceJson.slug || $json.slug || '';\nconst imageFileName = sourceJson.imageFileName || $json.imageFileName || '';\nif (!slug) throw new Error('Missing slug for CloudFront invalidation');\nif (!imageFileName) throw new Error('Missing imageFileName for CloudFront invalidation');\n\nconst normalizePath = (value = '') => {\n  const cleaned = String(value).replace(/^\\/+/, '');\n  return `/${cleaned}`.replace(/\\/{2,}/g, '/');\n};\n\nconst paths = [\n  '/blog.html',\n  normalizePath(`blog/${slug}.html`),\n  normalizePath(imageFileName),\n];\nconst uniquePaths = [...new Set(paths)];\nconst callerReference = `${Date.now()}-${slug}`;\nconst itemsXml = uniquePaths.map((path) => `<Path>${path}</Path>`).join('');\nconst cloudfrontInvalidationXml = `<InvalidationBatch xmlns=\"http://cloudfront.amazonaws.com/doc/2020-05-31/\"><CallerReference>${callerReference}</CallerReference><Paths><Quantity>${uniquePaths.length}</Quantity><Items>${itemsXml}</Items></Paths></InvalidationBatch>`;\n\nreturn {\n  json: {\n    ...$json,\n    ...sourceJson,\n    cloudfrontDistributionId: distributionId,\n    cloudfrontCallerReference: callerReference,\n    cloudfrontInvalidationPaths: uniquePaths,\n    cloudfrontInvalidationXml,\n  }\n};\n"
+      },
+      "id": "39649992-b5f1-45c3-b80a-a5064c695f02",
+      "name": "Build CloudFront Invalidation Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        43392,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://cloudfront.amazonaws.com/2020-05-31/distribution/{{ $json.cloudfrontDistributionId }}/invalidation",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "aws",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/xml",
+        "body": "={{ $json.cloudfrontInvalidationXml }}",
+        "options": {}
+      },
+      "id": "e0fe76c9-f6fd-4b2b-9898-3452f60624ce",
+      "name": "Invalidate CloudFront Cache",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        43616,
+        -304
+      ],
+      "credentials": {
+        "aws": {
+          "id": "9GssXFXns0nGp2Jr",
+          "name": "AWS (IAM) account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "guildIds": "835704682075652178",
+        "channelId": "1405558286773915729",
+        "content": "=Blog Posted: https://cannashieldct.com/blog.html\n\nOriginal link: {{ $('Parse Input').item.json.content }}"
+      },
+      "type": "n8n-nodes-discord-trigger.discordInteraction",
+      "typeVersion": 1,
+      "position": [
+        43792,
+        -304
+      ],
+      "id": "183aad43-bc58-4c75-b487-f447a083aa23",
+      "name": "Discord Interaction",
+      "credentials": {
+        "discordBotTriggerApi": {
+          "id": "Kb2RLmkvxXatNXWh",
+          "name": "Discord Bot Trigger account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Discord Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Input": {
+      "main": [
+        [
+          {
+            "node": "Setup Fields url and prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Setup Fields url and prompts": {
+      "main": [
+        [
+          {
+            "node": "Blog Post Creator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Blog post text Creator": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Blog Post Creator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Blog Post Creator": {
+      "main": [
+        [
+          {
+            "node": "Blog Post Image Prompt Creator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Blog Image Header Prompt Creator": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Blog Post Image Prompt Creator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Blog Post Image Prompt Creator": {
+      "main": [
+        [
+          {
+            "node": "Advance Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Advance Gemini": {
+      "main": [
+        [
+          {
+            "node": "Publish Config",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Config + Gemini Binary",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Publish Config": {
+      "main": [
+        [
+          {
+            "node": "Merge Config + Gemini Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Metadata + Hero Binary": {
+      "main": [
+        [
+          {
+            "node": "Markdown to HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Markdown to HTML": {
+      "main": [
+        [
+          {
+            "node": "Render Article + Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Article + Card": {
+      "main": [
+        [
+          {
+            "node": "Upload Hero Image",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Article": {
+      "main": [
+        [
+          {
+            "node": "Download blog.html",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download blog.html": {
+      "main": [
+        [
+          {
+            "node": "Insert Card In blog.html",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Card In blog.html": {
+      "main": [
+        [
+          {
+            "node": "Upload Updated blog.html",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Updated blog.html": {
+      "main": [
+        [
+          {
+            "node": "Build CloudFront Invalidation Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Config + Gemini Binary": {
+      "main": [
+        [
+          {
+            "node": "Build Metadata + Hero Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build CloudFront Invalidation Payload": {
+      "main": [
+        [
+          {
+            "node": "Invalidate CloudFront Cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invalidate CloudFront Cache": {
+      "main": [
+        [
+          {
+            "node": "Discord Interaction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "59be0710daa6fa5d44c77899496bd0440bae003d288826a3b7213e0cea9cd430"
+  }
+}

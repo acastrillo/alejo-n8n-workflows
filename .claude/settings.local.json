@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__MCP_DOCKER__n8n_list_available_tools",
+      "mcp__MCP_DOCKER__search_nodes",
+      "mcp__MCP_DOCKER__list_nodes",
+      "Read(//i/My Drive/VSCode Projects/Cannashieldct.com/blog/**)",
+      "Read(//i/My Drive/VSCode Projects/Cannashieldct.com/**)",
+      "WebFetch(domain:docs.n8n.io)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(node:*)",
+      "Bash(ls:*)"
+    ]
+  }
+}
